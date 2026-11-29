@@ -214,7 +214,7 @@
 <div class="form-group"><label class="label" for="cut-unit">Unidad de medida</label><select id="cut-unit"><option value="cm">Centímetros (cm)</option><option value="mm">Milímetros (mm)</option></select></div>
 <div class="form-group"><div class="group-title">Plancha original</div><div class="compact-grid"><label>Ancho<input id="cut-w" type="number" min=".001" step="any" value="75" required></label><label>Alto<input id="cut-h" type="number" min=".001" step="any" value="105" required></label></div></div>
 <div class="form-group"><div class="group-title">Pieza a cortar</div><div class="compact-grid"><label>Ancho<input id="cut-a" type="number" min=".001" step="any" value="15.5" required></label><label>Alto<input id="cut-b" type="number" min=".001" step="any" value="22" required></label></div></div>
-<div class="form-group"><div class="group-title">Opciones de corte</div><label style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input id="cut-rotate" type="checkbox" checked style="width:auto;min-height:0">Permitir girar piezas 90° (desmarca para respetar la fibra)</label><div class="compact-grid"><label>Margen por borde<input id="cut-margin" type="number" min="0" step="any" value="0" required></label><label>Separación entre piezas<input id="cut-gap" type="number" min="0" step="any" value="0" required></label></div></div>
+<div class="form-group"><div class="group-title">Opciones de corte</div><label style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input id="cut-rotate" type="checkbox" checked style="width:auto;min-height:0">Permitir girar piezas 90°</label><div class="compact-grid"><label>Margen por borde<input id="cut-margin" type="number" min="0" step="any" value="0" required></label><label>Separación entre piezas<input id="cut-gap" type="number" min="0" step="any" value="0" required></label></div></div>
 <button class="button" type="submit">Calcular distribución</button></div></form></div>
 <div class="output-block"><div class="section-title">Resultados</div><div id="cut-result" aria-live="polite"></div><div class="guide-box"><div class="section-title">Plano de corte</div><div id="cut-diagram"></div><p class="note">Verde: piezas normales · Azul: piezas giradas · Beige: sobrante. Los números identifican piezas, no el orden de corte.</p><p class="note">Distribución sugerida; no garantiza el máximo matemático. Verifica tolerancias de corte.</p></div></div></div></section>
   <main class="main">
@@ -1615,12 +1615,45 @@ function optimizeCut(W,H,A,B,g,rotate){
     }
     memo.set(key,best);return best;
   }
-  const root=solve(W,H),pieces=[];
-  function flatten(n,x,y){
-    if(n.axis){flatten(n.left,x,y);flatten(n.right,x+(n.axis==='x'?n.offset:0),y+(n.axis==='y'?n.offset:0));}
-    else if(n.n)for(let j=0;j<n.ny;j++)for(let i=0;i<n.nx;i++)pieces.push({x:x+i*(n.a+g),y:y+j*(n.b+g),w:n.a,h:n.b,turned:n.t});
+  const root=solve(W,H),groups=[];
+  function flatten(n,x,y,w,h){
+    if(n.axis==='x'){flatten(n.left,x,y,n.offset-g,h);flatten(n.right,x+n.offset,y,w-n.offset,h);}
+    else if(n.axis==='y'){flatten(n.left,x,y,w,n.offset-g);flatten(n.right,x,y+n.offset,w,h-n.offset);}
+    else if(n.n)groups.push({n,x,y,w,h,dx:0,dy:0,sx:Math.max(0,w-n.nx*n.a-(n.nx-1)*g),sy:Math.max(0,h-n.ny*n.b-(n.ny-1)*g)});
   }
-  flatten(root,0,0);return pieces;
+  flatten(root,0,0,W,H);
+  function groupPieces(q){
+    const n=q.n, out=[];
+    for(let j=0;j<n.ny;j++)for(let i=0;i<n.nx;i++)out.push({x:q.x+q.dx+i*(n.a+g),y:q.y+q.dy+j*(n.b+g),w:n.a,h:n.b,turned:n.t});
+    return out;
+  }
+  // Align adjacent blocks of the same orientation without moving pieces across the original cut partitions.
+  function score(p,others){
+    let s=0;
+    for(const a of p)for(const b of others){
+      if(a.turned!==b.turned)continue;
+      if(Math.abs(a.x-b.x)<eps&&(Math.abs(a.y+a.h+g-b.y)<eps||Math.abs(b.y+b.h+g-a.y)<eps))s+=1;
+      if(Math.abs(a.y-b.y)<eps&&(Math.abs(a.x+a.w+g-b.x)<eps||Math.abs(b.x+b.w+g-a.x)<eps))s+=1;
+    }
+    return s;
+  }
+  if(groups.length>1&&root.n<=1000){
+    for(let pass=0;pass<2;pass++)for(const q of groups){
+      const others=groups.filter(v=>v!==q).flatMap(groupPieces);
+      let best={dx:q.dx,dy:q.dy,s:score(groupPieces(q),others)};
+      const xs=new Set([0,q.sx,q.dx]),ys=new Set([0,q.sy,q.dy]);
+      for(const b of others)if(b.turned===q.n.t){
+        for(let i=0;i<q.n.nx;i++){const d=b.x-q.x-i*(q.n.a+g);if(d>=0&&d<=q.sx)xs.add(d);}
+        for(let j=0;j<q.n.ny;j++){const d=b.y-q.y-j*(q.n.b+g);if(d>=0&&d<=q.sy)ys.add(d);}
+      }
+      for(const dx of [...xs].slice(0,20))for(const dy of [...ys].slice(0,20)){
+        q.dx=dx;q.dy=dy;const s=score(groupPieces(q),others);
+        if(s>best.s)best={dx,dy,s};
+      }
+      q.dx=best.dx;q.dy=best.dy;
+    }
+  }
+  return groups.flatMap(groupPieces);
 }
 
 (function(){
