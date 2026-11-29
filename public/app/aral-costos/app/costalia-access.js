@@ -82,6 +82,7 @@
   window.addEventListener('pageshow',e=>{if(e.persisted)recheck();});
   setInterval(()=>{if(session)check();},60000);
   lock('Verificando tu membresía…');
+  form.hidden = true;
   if(client){
     client.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){generation++;session=null;busy=false;lock('Inicia sesión con tu cuenta de Studio Sareschi.');}});
     (async()=>{try{const {data,error}=await client.auth.getSession(); if(error)throw error; if(data.session){session=data.session;await check();}else lock('Inicia sesión con tu cuenta de Studio Sareschi.');}catch(e){lock('No pudimos verificar tu sesión. Inicia sesión nuevamente.');}})();
