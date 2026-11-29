@@ -1538,7 +1538,7 @@ function render(){
   renderOutputs();
 }
 
-document.querySelectorAll(".project-btn").forEach(btn => {
+document.querySelectorAll(".project-btn[data-project]").forEach(btn => {
   btn.addEventListener("click", () => {
     projectKey = btn.dataset.project;
     ringSubmode = "covers";
@@ -1626,8 +1626,8 @@ function optimizeCut(W,H,A,B,g,rotate){
 (function(){
 const $=id=>document.getElementById(id);
 const main=document.querySelector('.main'), panel=$('cut-panel'), tab=$('cut-tab');
-tab.addEventListener('click',()=>{main.hidden=true;panel.hidden=false;tab.classList.add('active');document.querySelectorAll('.project-btn').forEach(b=>b.classList.remove('active'));calculate();});
-document.querySelectorAll('.project-btn').forEach(b=>b.addEventListener('click',()=>{panel.hidden=true;main.hidden=false;tab.classList.remove('active');}));
+tab.addEventListener('click',()=>{main.hidden=true;panel.hidden=false;document.querySelectorAll('.project-btn[data-project]').forEach(b=>b.classList.remove('active'));tab.classList.add('active');calculate();});
+document.querySelectorAll('.project-btn[data-project]').forEach(b=>b.addEventListener('click',()=>{panel.hidden=true;main.hidden=false;tab.classList.remove('active');}));
 let lastUnit='cm';
 $('cut-unit').addEventListener('change',()=>{const unit=$('cut-unit').value;const factor=unit==='mm'?10:0.1;for(const id of ['cut-w','cut-h','cut-a','cut-b','cut-margin','cut-gap'])$(id).value=Number((Number($(id).value)*factor).toFixed(3));lastUnit=unit;calculate();});
 $('cut-form').addEventListener('submit',e=>{e.preventDefault();calculate();});
