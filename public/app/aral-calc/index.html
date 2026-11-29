@@ -336,16 +336,16 @@ const CALIPERS = [
 ];
 
 const RINGS = [
-  { label:'3/8"', diameter:9.5, capacity:7.5, closingReserve:1.5 },
-  { label:'7/16"', diameter:11.1, capacity:9.0, closingReserve:1.5 },
-  { label:'1/2"', diameter:12.7, capacity:10.5, closingReserve:1.5 },
-  { label:'9/16"', diameter:14.3, capacity:12.0, closingReserve:2.0 },
-  { label:'5/8"', diameter:15.9, capacity:13.5, closingReserve:2.0 },
-  { label:'3/4"', diameter:19.0, capacity:16.0, closingReserve:2.0 },
-  { label:'7/8"', diameter:22.2, capacity:19.0, closingReserve:2.0 },
-  { label:'1"', diameter:25.4, capacity:22.0, closingReserve:2.5 },
-  { label:'1 1/8"', diameter:28.6, capacity:25.0, closingReserve:2.5 },
-  { label:'1 1/4"', diameter:31.8, capacity:28.0, closingReserve:3.0 },
+  { label:'3/8"', diameter:9.5, capacity:6.5, closingReserve:1.5 },
+  { label:'7/16"', diameter:11.1, capacity:8.0, closingReserve:1.5 },
+  { label:'1/2"', diameter:12.7, capacity:9.5, closingReserve:1.5 },
+  { label:'9/16"', diameter:14.3, capacity:11.0, closingReserve:2.0 },
+  { label:'5/8"', diameter:15.9, capacity:12.5, closingReserve:2.0 },
+  { label:'3/4"', diameter:19.0, capacity:15.0, closingReserve:2.0 },
+  { label:'7/8"', diameter:22.2, capacity:18.0, closingReserve:2.0 },
+  { label:'1"', diameter:25.4, capacity:21.0, closingReserve:2.5 },
+  { label:'1 1/8"', diameter:28.6, capacity:24.0, closingReserve:2.5 },
+  { label:'1 1/4"', diameter:31.8, capacity:27.0, closingReserve:3.0 },
   { label:'1 1/2"', diameter:38.1, capacity:34.0, closingReserve:null }
 ];
 
@@ -400,6 +400,13 @@ function getRecommendedRing(t){
   return RINGS.find(r => r.closingReserve != null && thickness <= (r.capacity - r.closingReserve) + EPS) || RINGS[RINGS.length-1];
 }
 function getUsefulCapacity(ring){ return ring.closingReserve == null ? null : ring.capacity - ring.closingReserve; }
+function ringComfortNote(ring,thickness){
+ const useful=getUsefulCapacity(ring);
+ if(useful==null)return 'Capacidad útil pendiente de medición. Verifica físicamente el ajuste y la movilidad de las hojas antes de usar este anillo.';
+ if(useful-thickness>1.0001)return '';
+ const next=RINGS[RINGS.indexOf(ring)+1];
+ return 'El grosor está cerca del límite útil del anillo. '+(next?'Se recomienda considerar '+next.label+' para mayor comodidad al pasar las hojas.'+(getUsefulCapacity(next)==null?' Verifica físicamente esta medida.':''):'Verifica físicamente una medida mayor.');
+}
 function getRingRangeText(ring){
   const index = RINGS.findIndex(r => r.label === ring.label);
   const useful = getUsefulCapacity(ring);
@@ -1001,9 +1008,9 @@ function renderCards(data){
     el.innerHTML = [
       card("Anillo sugerido", data.ring.label, `Ø exterior ${data.ring.diameter.toFixed(1)} mm · ${getRingRangeText(data.ring)}`, true),
       card("Grosor proyecto", mm(data.ringThickness), form.ringCoverType === "flexible" ? "Hojas + tapas flexibles + separadores + otros materiales" : "Hojas + tapas + separadores + forro"),
-      card("Capacidad interior", mm(data.ring.capacity), "Capacidad aproximada descontando el grosor del alambre"),
+      card("Capacidad interior", mm(data.ring.capacity), "Referencia conservadora de capacidad"),
       card("Capacidad útil", usefulCapacity == null ? "Por confirmar" : mm(usefulCapacity), usefulHint)
-    ].join("");
+    ].join("") + (ringComfortNote(data.ring,data.ringThickness) ? `<div class="group-note grid-span-2" style="grid-column:1/-1;border-color:#d6b294;color:#80543d"><strong>Recomendación:</strong> ${ringComfortNote(data.ring,data.ringThickness)}</div>` : "") + `<div class="note" style="grid-column:1/-1">Capacidades referenciales; pueden variar según la profundidad de perforación y el cierre del anillo.</div>`;
     return;
   }
 
@@ -1465,7 +1472,7 @@ function openPdfSheet(){
     : data.mode === "ring" && ringSubmode === "covers"
     ? "Cálculo rápido de tapa para cuaderno anillado. Las perforaciones son referenciales para Wire-O paso 2:1."
     : data.mode === "ring"
-    ? "Cálculo rápido para elegir anillo Wire-O paso 2:1 según el grosor del proyecto. La capacidad útil descuenta la reserva por cierre cuando está medida."
+    ? "Capacidades referenciales de Wire-O paso 2:1. La capacidad útil descuenta la reserva por cierre y puede variar según la profundidad de perforación y el cierre del anillo. "+ringComfortNote(data.ring,data.ringThickness)
     : "Cálculo basado en hojas, cartón, forro y holgura configurada.";
 
   const fichaHtml = `<!DOCTYPE html>
