@@ -260,7 +260,7 @@ const PROJECTS = {
     defaults: {
       paperWidth:148,paperHeight:210,sheetCount:80,gsm:90,
       oppositeMargin:7,topMargin:5,bottomMargin:5,
-      coverThickness:1.5,liningExtra:1.5,ringCoverType:"rigid",frontCoverThickness:0.3,backCoverThickness:0.5,dividerCount:0,dividerGsm:180,extraThickness:0,guardaGsm:0,spineSlack:1,
+      coverThickness:1.5,liningExtra:1.5,ringCoverType:"rigid",frontCoverMaterial:"mica300",backCoverMaterial:"laminated",frontCoverThickness:0.3,backCoverThickness:0.5,dividerCount:0,dividerGsm:180,extraThickness:0,guardaGsm:0,spineSlack:1,
       wrapFold:18,wrapJoint:7,wrapPaperWidth:210,wrapPaperHeight:297,wrapOverlap:0,wrapSource:'auto',manualCoverWidth:150,manualCoverHeight:220,manualCoverCount:2,manualSpineWidth:15,manualSpine1Width:15,manualSpine2Width:15,manualFlapWidth:60,manualCover1Width:108,manualCover2Width:106,manualCover3Width:107
     }
   },
@@ -610,6 +610,18 @@ function fieldHTML({key,label,type="number",suffix="",step=1,options=null,note="
   </div>`;
 }
 
+const flexibleCoverOptions = [
+  {value:"mica150",label:"Mica / acetato 150 micras",thickness:0.15},
+  {value:"mica200",label:"Mica / acetato 200 micras",thickness:0.20},
+  {value:"mica300",label:"Mica / acetato 300 micras",thickness:0.30},
+  {value:"pp",label:"Polipropileno (referencial)",thickness:0.5},
+  {value:"card200",label:"Cartulina 200 g (referencial)",thickness:0.25},
+  {value:"card250",label:"Cartulina 250 g (referencial)",thickness:0.30},
+  {value:"card300",label:"Cartulina 300 g (referencial)",thickness:0.4},
+  {value:"laminated",label:"Cartulina laminada (referencial)",thickness:0.5},
+  {value:"custom",label:"Otro / grosor personalizado",thickness:null}
+];
+
 function liningTypeField(span=false){
   return fieldHTML({
     key:"liningExtra", label:"Tipo de forro", options:[
@@ -729,9 +741,11 @@ function renderForm(){
     groups.push(groupHTML("Tapas y extras", [
       fieldHTML({key:"ringCoverType", label:"Tipo de tapa", options:[{value:"rigid",label:"Rígida"},{value:"flexible",label:"Flexible"}], span:true}),
       ...(form.ringCoverType === "flexible" ? [
-        fieldHTML({key:"frontCoverThickness",label:"Grosor tapa delantera",suffix:"mm",step:0.01}),
-        fieldHTML({key:"backCoverThickness",label:"Grosor tapa posterior",suffix:"mm",step:0.01}),
-        `<div class="grid-span-2 group-note">Ingresa el grosor final de cada tapa, incluido el laminado si lo tuviera.</div>`
+        fieldHTML({key:"frontCoverMaterial",label:"Material tapa delantera",options:flexibleCoverOptions,span:true}),
+        fieldHTML({key:"frontCoverThickness",label:"Grosor tapa delantera",suffix:"mm",step:0.01,span:true}),
+        fieldHTML({key:"backCoverMaterial",label:"Material tapa posterior",options:flexibleCoverOptions,span:true}),
+        fieldHTML({key:"backCoverThickness",label:"Grosor tapa posterior",suffix:"mm",step:0.01,span:true}),
+        `<div class="grid-span-2 group-note">Los grosores sugeridos son referenciales y editables. Considera el grosor final, incluido el laminado. Si conoces la medida real, utilízala.</div>`
       ] : [fieldHTML({key:"coverThickness", label:"Espesor del cartón", suffix:"mm", step:0.1}), liningTypeField(true)]),
       fieldHTML({
         key:"extraThickness", label:"Otros materiales", suffix:"mm", step:0.1,
@@ -819,7 +833,12 @@ function renderForm(){
     if (node.tagName === "SELECT") {
       node.addEventListener("change", e => {
         form[e.target.dataset.key] = e.target.value;
-        if(["wrapSource","ringCoverType"].includes(e.target.dataset.key)) render();
+        if(["frontCoverMaterial","backCoverMaterial"].includes(e.target.dataset.key)) {
+          const selected = flexibleCoverOptions.find(o=>o.value===e.target.value);
+          const thicknessKey = e.target.dataset.key==="frontCoverMaterial"?"frontCoverThickness":"backCoverThickness";
+          if(selected && selected.thickness!==null) form[thicknessKey]=selected.thickness;
+          render();
+        } else if(["wrapSource","ringCoverType"].includes(e.target.dataset.key)) render();
         else renderOutputs();
       });
     } else {
