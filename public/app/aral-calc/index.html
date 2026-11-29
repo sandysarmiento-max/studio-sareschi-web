@@ -216,7 +216,7 @@
 <div class="form-group"><div class="group-title">Pieza a cortar</div><div class="compact-grid"><label>Ancho<input id="cut-a" type="number" min=".001" step="any" value="15.5" required></label><label>Alto<input id="cut-b" type="number" min=".001" step="any" value="22" required></label></div></div>
 <div class="form-group"><div class="group-title">Opciones de corte</div><label style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input id="cut-rotate" type="checkbox" checked style="width:auto;min-height:0">Permitir girar piezas 90°</label><div class="compact-grid"><label>Margen por borde (<span id="cut-margin-unit">cm</span>)<input id="cut-margin" type="number" min="0" step="any" value="0" required></label><label>Separación entre piezas (<span id="cut-gap-unit">cm</span>)<input id="cut-gap" type="number" min="0" step="any" value="0" required aria-describedby="cut-gap-help"></label><div class="grid-span-2 group-note" id="cut-gap-help">Usa 0 para cortes sin separación, por ejemplo con cúter en casa. Para guillotina, consulta la tolerancia del servicio: puedes probar 0.1 cm (1 mm) como ejemplo; no es una merma obligatoria.</div></div></div>
 <div class="form-group"><label class="label" for="cut-mode">Modo de corte</label><select id="cut-mode"><option value="normal">Rendimiento</option><option value="guillotine">Guillotina · guía paso a paso</option></select><div id="cut-pref-wrap" hidden><label class="label" for="cut-pref" style="margin-top:8px">Primer corte preferido</label><select id="cut-pref"><option value="short">Por el lado corto</option><option value="long">Por el lado largo</option><option value="auto">Sin preferencia</option></select><label class="label" for="cut-limit" style="margin-top:8px">Capacidad máxima de corte (<span id="cut-limit-unit">cm</span>)</label><input id="cut-limit" type="number" min="0.001" step="any" value="80"><p class="note">Consulta el ancho máximo de cuchilla con tu guillotinera. 80 cm es solo un ejemplo.</p><label style="display:flex;gap:8px;align-items:center"><input id="cut-center" type="checkbox" checked style="width:auto;min-height:0">Priorizar el primer corte cerca del centro</label><p class="note">Se prioriza conservar las piezas. El descarte de bordes puede requerir cortes adicionales.</p></div></div><button class="button" type="submit">Calcular distribución</button></div></form></div>
-<div class="output-block"><div class="section-title">Resultados</div><div id="cut-result" aria-live="polite"></div><div class="guide-box"><div class="section-title">Plano de corte</div><div id="cut-diagram"></div><div id="cut-guide" hidden></div><p class="note">Verde: piezas normales · Azul: piezas giradas · Beige: sobrante. Los números identifican piezas, no el orden de corte.</p><p class="note">Distribución sugerida; no garantiza el máximo matemático. Verifica tolerancias de corte.</p></div></div></div></section>
+<div class="output-block"><div class="section-title">Resultados</div><div id="cut-result" aria-live="polite"></div><div class="guide-box"><div class="section-title">Plano de corte</div><div id="cut-diagram"></div><div id="cut-guide" hidden></div><button type="button" class="button" id="cut-pdf" disabled style="margin-top:14px">Guardar / Imprimir plano PDF</button><p class="note" id="cut-pdf-note">Calcula la distribución para generar el PDF.</p><p class="note">Verde: piezas normales · Azul: piezas giradas · Beige: sobrante. Los números identifican piezas, no el orden de corte.</p><p class="note">Distribución sugerida; no garantiza el máximo matemático. Verifica tolerancias de corte.</p></div></div></div></section>
   <main class="main">
     <button class="button pdf-fab" id="pdf-btn">Abrir ficha PDF</button>
     <section class="panel workbench">
@@ -1726,12 +1726,39 @@ function chooseGuillotine(W,H,A,B,m,g,rotate,axis,limit,center,baseline){
  return best;
 }
 
+
+function buildCutPdf(d,logo){
+ const {W,H,A,B,m,g,f,unit,p,baseline,pct,guillotine,plan,axis,limit,center,svg,x0,y0,s}=d;
+ const fmt=v=>Number((v/f).toFixed(3)),measure=v=>fmt(v)+' '+unit, dims=b=>fmt(b.w)+' × '+fmt(b.h)+' '+unit;
+ const esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ const first=plan?.[0], edge=t=>t.axis==='x'?'izquierdo':'superior',dir=t=>t.axis==='x'?'Vertical':'Horizontal';
+ const line=first?'<line x1="'+(x0+(first.axis==='x'?first.pos:0)*s)+'" y1="'+(y0+(first.axis==='x'?0:first.pos)*s)+'" x2="'+(x0+(first.axis==='x'?first.pos:W)*s)+'" y2="'+(y0+(first.axis==='x'?H:first.pos)*s)+'" stroke="#b33d47" stroke-width="2.5" stroke-dasharray="7 4"/>':'';
+ const diagram=svg.replace('</svg>',line+'</svg>');
+ const rows=[['Plancha',dims({w:W,h:H})],['Pieza',dims({w:A,h:B})],['Margen por borde',measure(m)],['Separación',measure(g)],['Modo',guillotine?'Guillotina':'Rendimiento'],['Piezas',p.length+' ('+p.filter(q=>!q.turned).length+' normales / '+p.filter(q=>q.turned).length+' giradas)'],['Pares de tapas',Math.floor(p.length/2)],['Aprovechamiento',pct.toFixed(1)+' %'],['Sobrante',(100-pct).toFixed(1)+' %']];
+ if(guillotine)rows.push(['Capacidad de cuchilla',limit+' '+unit],['Cerca del centro',center?'Sí':'No'],['Rendimiento original',baseline+' piezas'],['Cortes individuales',plan?plan.length:'Sin guía compatible']);
+ const summary=first?'<div class="first"><strong>Primer corte: '+measure(first.d)+' desde el borde '+edge(first)+'</strong><div>'+dir(first)+' · Bloques '+dims(first.a)+' y '+dims(first.b)+'</div></div>':guillotine?'<div class="first">'+(plan?'No requiere cortes.':'No hay secuencia compatible verificada; este plano no es una guía de guillotina.')+'</div>':'';
+ const warnings=guillotine&&plan&&p.length<baseline?'<p>Advertencia: esta distribución obtiene '+(baseline-p.length)+' piezas menos que el modo rendimiento.</p>':'';
+ const preference=first&&axis&&first.axis!==axis?'<p>El primer corte no coincide con el lado preferido.</p>':'';
+ const stepRows=plan?.map((t,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(t.block.id)+'<br>'+dims(t.block)+'</td><td><strong>'+measure(t.d)+'</strong><br>'+dir(t)+' · borde '+edge(t)+'</td><td>'+esc(t.a.id)+' · '+dims(t.a)+' ('+t.na+' piezas)<br>'+esc(t.b.id)+' · '+dims(t.b)+' ('+t.nb+' piezas)</td></tr>').join('')||'';
+ return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aral Calc - Plano de corte</title><style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{margin:0;font:12px/1.45 system-ui,Arial,sans-serif;color:#243e49;background:white}main{max-width:186mm;margin:auto;padding:10px}header{display:flex;align-items:center;gap:12px;border-bottom:2px solid #078b90;padding-bottom:10px}header img{width:48px;height:48px;object-fit:contain}h1{font-size:22px;margin:0}h2{font-size:16px;margin:12px 0 6px}p{margin:6px 0}.layout{display:grid;grid-template-columns:42% 58%;align-items:start;gap:8px}.layout>div{min-width:0}table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #d6e4e4;text-align:left;vertical-align:top}th{background:#e3eeeb}tr{break-inside:avoid}thead{display:table-header-group}.first{margin:12px 0;padding:10px;background:#e3eeeb;border:1px solid #96bdb4;border-radius:6px;font-size:13px}.diagram svg{width:100%;height:auto;max-height:130mm!important}.legend{font-size:10px}.cover{break-inside:avoid}.steps{break-before:page}button{padding:10px 16px;background:#078b90;color:white;border:0;border-radius:6px;cursor:pointer}@media screen and (max-width:600px){.layout{grid-template-columns:1fr}}@media print{main{padding:0}button{display:none}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><main><button onclick="window.print()">Guardar / Imprimir PDF</button><section class="cover"><header><img src="'+esc(logo)+'" alt="Aral Calc"><div><h1>Aral Calc · Plano de corte</h1><div>Ficha de distribución de material</div></div></header>'+summary+warnings+preference+'<div class="layout"><div><h2>Resumen técnico</h2><table>'+rows.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td><strong>'+esc(v)+'</strong></td></tr>').join('')+'</table></div><div class="diagram"><h2>Distribución de piezas</h2>'+diagram+'<p class="legend">Verde: normales · Azul: giradas · Beige: sobrante.'+(first?' Línea roja: primer corte.':'')+' Los números identifican piezas, no pasos.</p></div></div><p>Plano esquemático, no a escala de impresión. Distribución sugerida; no garantiza el máximo matemático. Verifica tolerancias y capacidad real de la máquina.</p></section>'+(stepRows?'<section class="steps"><h2>Secuencia de cortes · '+plan.length+' pasos</h2><p>Todas las distancias se miden desde el borde indicado del bloque correspondiente, manteniendo la orientación del plano. Gira el bloque según requiera la máquina. P identifica la plancha original; A y B identifican sus subdivisiones. Retira las franjas de separación como sobrantes. Cortes individuales, sin apilar.</p><table><thead><tr><th>Paso</th><th>Bloque original</th><th>Distancia y borde</th><th>Bloques resultantes</th></tr></thead><tbody>'+stepRows+'</tbody></table></section>':'')+'</main></body></html>';
+}
+
 (function(){
 const $=id=>document.getElementById(id);
 const main=document.querySelector('.main'), panel=$('cut-panel'), tab=$('cut-tab');
 tab.addEventListener('click',()=>{main.hidden=true;panel.hidden=false;document.querySelectorAll('.project-btn[data-project]').forEach(b=>b.classList.remove('active'));tab.classList.add('active');calculate();});
 document.querySelectorAll('.project-btn[data-project]').forEach(b=>b.addEventListener('click',()=>{panel.hidden=true;main.hidden=false;tab.classList.remove('active');}));
-let lastUnit='cm';
+let lastUnit='cm',cutSnapshot=null;
+const pdfBtn=$('cut-pdf'),pdfNote=$('cut-pdf-note');
+function invalidateCutPdf(){cutSnapshot=null;pdfBtn.disabled=true;pdfNote.textContent='Calcula la distribución para generar el PDF.';}
+$('cut-form').addEventListener('input',invalidateCutPdf);
+pdfBtn.addEventListener('click',()=>{
+ if(!cutSnapshot)return;
+ const html=buildCutPdf(cutSnapshot,new URL('/assets/aral-calc/logo-aral-calc.png',location.href).href);
+ const win=window.open('','_blank');
+ if(!win){alert('Permite las ventanas emergentes para abrir el plano PDF.');return;}
+ win.document.open();win.document.write(html);win.document.close();
+});
 $('cut-unit').addEventListener('change',()=>{const unit=$('cut-unit').value;const factor=unit==='mm'?10:0.1;for(const id of ['cut-w','cut-h','cut-a','cut-b','cut-margin','cut-gap','cut-limit'])$(id).value=Number((Number($(id).value)*factor).toFixed(3));lastUnit=unit;calculate();});
 $('cut-form').addEventListener('submit',e=>{e.preventDefault();calculate();});
 $('cut-mode').addEventListener('change',()=>{$('cut-pref-wrap').hidden=$('cut-mode').value!=='guillotine';calculate();});
@@ -1739,6 +1766,7 @@ $('cut-pref').addEventListener('change',calculate);
 $('cut-center').addEventListener('change',calculate);
 $('cut-limit').addEventListener('change',calculate);
 function calculate(){
+ invalidateCutPdf();
  const unit=$('cut-unit').value,f=unit==='cm'?1000:100;
  $('cut-margin-unit').textContent=unit;$('cut-gap-unit').textContent=unit;$('cut-limit-unit').textContent=unit;
  $('cut-gap-help').textContent='Usa 0 para cortes sin separación, por ejemplo con cúter en casa. Para guillotina, consulta la tolerancia del servicio: puedes probar '+(unit==='cm'?'0.1 cm (1 mm)':'1 mm (0.1 cm)')+' como ejemplo; no es una merma obligatoria.';
@@ -1763,6 +1791,8 @@ function calculate(){
  const s=Math.min(410/W,500/H),dw=W*s,dh=H*s, x0=(500-dw)/2+12,y0=35;
  const fmt=v=>Number((v/f).toFixed(3));
  diagram.innerHTML='<svg role="img" aria-label="Distribución de piezas" viewBox="0 0 500 '+(dh+70)+'" style="width:100%;max-height:650px"><text x="'+(x0+dw/2)+'" y="19" text-anchor="middle" font-size="13">'+fmt(W)+' '+unit+'</text><text transform="translate('+(x0-15)+','+(y0+dh/2)+') rotate(-90)" text-anchor="middle" font-size="13">'+fmt(H)+' '+unit+'</text><rect x="'+x0+'" y="'+y0+'" width="'+dw+'" height="'+dh+'" fill="#e9e0d6" stroke="#958778"/>'+p.map((q,i)=>{const x=x0+(q.x+m)*s,y=y0+(q.y+m)*s,a=q.w*s,b=q.h*s;return '<rect x="'+x+'" y="'+y+'" width="'+a+'" height="'+b+'" fill="'+(q.turned?'#c1d5ea':'#b9d8cc')+'" stroke="#587b79" stroke-width=".8"><title>Pieza '+(i+1)+' · '+fmt(q.w)+' × '+fmt(q.h)+' '+unit+'</title></rect>'+(Math.min(a,b)>25?'<text x="'+(x+a/2)+'" y="'+(y+b/2)+'" dominant-baseline="middle" text-anchor="middle" font-size="'+Math.min(12,a/5,b/4)+'" fill="#254957">'+(i+1)+'</text>':'');}).join('')+'<text x="250" y="'+(dh+57)+'" text-anchor="middle" font-size="12">Pieza: '+fmt(A)+' × '+fmt(B)+' '+unit+'</text></svg>';
+ cutSnapshot={W,H,A,B,m,g,f,unit,p,baseline,pct,guillotine,plan,axis,limit:Number($('cut-limit').value),center:$('cut-center').checked,svg:diagram.innerHTML,x0,y0,s};
+ pdfBtn.disabled=!p.length;pdfNote.textContent=p.length?'El PDF conserva esta distribución. Selecciona Guardar como PDF en el diálogo de impresión.':'No hay piezas para exportar.';
  if(guillotine){
    guide.hidden=false;
    if(!plan){guide.textContent=p.length>150?'La guía paso a paso admite hasta 150 piezas. Reduce la plancha o usa el modo rendimiento.':'No se encontró una secuencia compatible con la capacidad indicada. Verifica la máquina o usa el modo rendimiento.';return;}
