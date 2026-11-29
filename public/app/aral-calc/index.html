@@ -1408,6 +1408,13 @@ function renderRings(data){
   `).join("");
 }
 
+function openAralPrintPreview(html){
+  const url=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+  const win=window.open(url,'_blank');
+  if(!win){URL.revokeObjectURL(url);alert('Tu navegador bloqueó la apertura. Permite ventanas emergentes y vuelve a intentar.');return;}
+  // Keep the document URL alive while the preview is open, including during printing.
+  const cleanup=setInterval(()=>{if(win.closed){clearInterval(cleanup);URL.revokeObjectURL(url);}},3000);
+}
 function openPdfSheet(){
   const data = compute();
   const projectLabel = PROJECTS[projectKey].label;
@@ -1475,6 +1482,7 @@ function openPdfSheet(){
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aral Calc - Ficha</title>
   <style>
     *{box-sizing:border-box}
@@ -1503,16 +1511,21 @@ function openPdfSheet(){
       .sheet{box-shadow:none;border:none;border-radius:0}
       .bar{display:none}
     }
-    @media (max-width:760px){
-      .grid,.meta{grid-template-columns:1fr}
-      .page{padding:14px}
+    @media screen and (max-width:760px){
+      .grid,.meta{grid-template-columns:minmax(0,1fr)}
+      .page{width:100%;max-width:100%;padding:10px}
+      .sheet{padding:12px;min-width:0}
+      .box,.meta-card{min-width:0;overflow-wrap:anywhere}
+      .svg-wrap svg{display:block;max-width:100%;height:auto}
+      .bar button{width:100%;min-height:44px;font-size:14px}
     }
+    @media print and (max-width:760px){.grid,.meta{grid-template-columns:1fr}.page{padding:14px}}
   </style>
 </head>
 <body>
   <div class="page">
     <div class="sheet">
-      <div class="pdf-brand"><img class="pdf-logo" src="/assets/aral-calc/logo-aral-calc.png" alt="Aral Calc"><div><div class="brand">Aral Calc</div><div class="sub">Calculadora de encuadernación</div></div></div>
+      <div class="pdf-brand"><img class="pdf-logo" src="${new URL('/assets/aral-calc/logo-aral-calc.png',location.href).href}" alt="Aral Calc"><div><div class="brand">Aral Calc</div><div class="sub">Calculadora de encuadernación</div></div></div>
       <div class="meta">
         <div class="meta-card"><div class="meta-k">Proyecto</div><div class="meta-v">${projectLabel}</div></div>
         <div class="meta-card"><div class="meta-k">Fecha</div><div class="meta-v">${dateLabel}</div></div>
@@ -1534,14 +1547,7 @@ function openPdfSheet(){
 </body>
 </html>`;
 
-  const win = window.open("", "_blank");
-  if(!win){
-    alert("Tu navegador bloqueó la apertura. Permite ventanas emergentes para este archivo y vuelve a intentar.");
-    return;
-  }
-  win.document.open();
-  win.document.write(fichaHtml);
-  win.document.close();
+  openAralPrintPreview(fichaHtml);
 }
 
 function renderOutputs(){
@@ -1777,7 +1783,7 @@ function buildCutPdf(d,logo){
  const warnings=guillotine&&plan&&p.length<baseline?'<p>Advertencia: esta distribución obtiene '+(baseline-p.length)+' piezas menos que el modo rendimiento.</p>':'';
  const preference=first&&axis&&first.axis!==axis?'<p>El primer corte no coincide con el lado preferido.</p>':'';
 
- return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aral Calc - Plano de corte</title><style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{margin:0;font:12px/1.45 system-ui,Arial,sans-serif;color:#243e49;background:white}main{max-width:186mm;margin:auto;padding:10px}header{display:flex;align-items:center;gap:12px;border-bottom:2px solid #078b90;padding-bottom:10px}header img{width:48px;height:48px;object-fit:contain}h1{font-size:22px;margin:0}h2{font-size:16px;margin:12px 0 6px}p{margin:6px 0}.layout{display:block}.layout table{width:100%;font-size:11px}.layout table tbody{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.layout table tr{display:flex;justify-content:space-between;gap:8px}.layout table td{padding:3px 2px}.diagram{text-align:center}.layout>div{min-width:0}table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #d6e4e4;text-align:left;vertical-align:top}th{background:#e3eeeb}tr{break-inside:avoid}thead{display:table-header-group}.first{margin:12px 0;padding:10px;background:#e3eeeb;border:1px solid #96bdb4;border-radius:6px;font-size:13px}.diagram svg{width:100%;height:auto;max-height:153mm!important}.legend{font-size:10px}.cover{break-inside:avoid}.steps{break-before:page}button{padding:10px 16px;background:#078b90;color:white;border:0;border-radius:6px;cursor:pointer}@media screen and (max-width:600px){.layout{grid-template-columns:1fr}}@media print{main{padding:0}button{display:none}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><main><button onclick="window.print()">Guardar / Imprimir PDF</button><section class="cover"><header><img src="'+esc(logo)+'" alt="Aral Calc"><div><h1>Aral Calc · Plano de corte</h1><div>Ficha de distribución de material</div></div></header>'+summary+warnings+preference+'<div class="layout"><div><h2>Resumen técnico</h2><table>'+rows.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td><strong>'+esc(v)+'</strong></td></tr>').join('')+'</table></div><div class="diagram"><h2>Distribución de piezas</h2>'+diagram+'<p class="legend">Verde: verticales · Azul: horizontales (número a 90°) · Lila: cuadradas · Beige: sobrante. Medidas interiores: ancho × alto en '+unit+'.'+(first?' Línea roja: primer corte.':'')+' Los números identifican piezas, no pasos.</p></div></div><p>Plano esquemático, no a escala de impresión. Distribución sugerida; no garantiza el máximo matemático. Verifica tolerancias y capacidad real de la máquina.</p></section>'+'</main></body></html>';
+ return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aral Calc - Plano de corte</title><style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{margin:0;font:12px/1.45 system-ui,Arial,sans-serif;color:#243e49;background:white}main{max-width:186mm;margin:auto;padding:10px}header{display:flex;align-items:center;gap:12px;border-bottom:2px solid #078b90;padding-bottom:10px}header img{width:48px;height:48px;object-fit:contain}h1{font-size:22px;margin:0}h2{font-size:16px;margin:12px 0 6px}p{margin:6px 0}.layout{display:block}.layout table{width:100%;font-size:11px}.layout table tbody{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.layout table tr{display:flex;justify-content:space-between;gap:8px}.layout table td{padding:3px 2px}.diagram{text-align:center}.layout>div{min-width:0}table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #d6e4e4;text-align:left;vertical-align:top}th{background:#e3eeeb}tr{break-inside:avoid}thead{display:table-header-group}.first{margin:12px 0;padding:10px;background:#e3eeeb;border:1px solid #96bdb4;border-radius:6px;font-size:13px}.diagram svg{width:100%;height:auto;max-height:153mm!important}.legend{font-size:10px}.cover{break-inside:avoid}.steps{break-before:page}button{padding:10px 16px;background:#078b90;color:white;border:0;border-radius:6px;cursor:pointer}@media screen and (max-width:760px){main{width:100%;max-width:100%;padding:12px}.layout table tbody{grid-template-columns:minmax(0,1fr)}.layout table td{font-size:13px;padding:6px 2px;overflow-wrap:anywhere}.diagram svg{display:block;max-width:100%;max-height:none!important;height:auto}h1{font-size:19px}button{width:100%;min-height:44px;font-size:14px;margin-bottom:12px}.legend{font-size:12px}}@media print{main{padding:0}button{display:none}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style></head><body><main><button onclick="window.print()">Guardar / Imprimir PDF</button><section class="cover"><header><img src="'+esc(logo)+'" alt="Aral Calc"><div><h1>Aral Calc · Plano de corte</h1><div>Ficha de distribución de material</div></div></header>'+summary+warnings+preference+'<div class="layout"><div><h2>Resumen técnico</h2><table>'+rows.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td><strong>'+esc(v)+'</strong></td></tr>').join('')+'</table></div><div class="diagram"><h2>Distribución de piezas</h2>'+diagram+'<p class="legend">Verde: verticales · Azul: horizontales (número a 90°) · Lila: cuadradas · Beige: sobrante. Medidas interiores: ancho × alto en '+unit+'.'+(first?' Línea roja: primer corte.':'')+' Los números identifican piezas, no pasos.</p></div></div><p>Plano esquemático, no a escala de impresión. Distribución sugerida; no garantiza el máximo matemático. Verifica tolerancias y capacidad real de la máquina.</p></section>'+'</main></body></html>';
 }
 
 (function(){
@@ -1792,9 +1798,7 @@ $('cut-form').addEventListener('input',invalidateCutPdf);
 pdfBtn.addEventListener('click',()=>{
  if(!cutSnapshot)return;
  const html=buildCutPdf(cutSnapshot,new URL('/assets/aral-calc/logo-aral-calc.png',location.href).href);
- const win=window.open('','_blank');
- if(!win){alert('Permite las ventanas emergentes para abrir el plano PDF.');return;}
- win.document.open();win.document.write(html);win.document.close();
+ openAralPrintPreview(html);
 });
 $('cut-unit').addEventListener('change',()=>{const unit=$('cut-unit').value;const factor=unit==='mm'?10:0.1;for(const id of ['cut-w','cut-h','cut-a','cut-b','cut-margin','cut-gap','cut-limit'])$(id).value=Number((Number($(id).value)*factor).toFixed(3));lastUnit=unit;calculate();});
 $('cut-form').addEventListener('submit',e=>{e.preventDefault();calculate();});
