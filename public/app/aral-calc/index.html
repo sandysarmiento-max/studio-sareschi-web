@@ -260,7 +260,7 @@ const PROJECTS = {
     defaults: {
       paperWidth:148,paperHeight:210,sheetCount:80,gsm:90,
       oppositeMargin:7,topMargin:5,bottomMargin:5,
-      coverThickness:1.5,liningExtra:1.5,dividerCount:0,dividerGsm:180,extraThickness:0,guardaGsm:0,spineSlack:1,
+      coverThickness:1.5,liningExtra:1.5,ringCoverType:"rigid",frontCoverThickness:0.3,backCoverThickness:0.5,dividerCount:0,dividerGsm:180,extraThickness:0,guardaGsm:0,spineSlack:1,
       wrapFold:18,wrapJoint:7,wrapPaperWidth:210,wrapPaperHeight:297,wrapOverlap:0,wrapSource:'auto',manualCoverWidth:150,manualCoverHeight:220,manualCoverCount:2,manualSpineWidth:15,manualSpine1Width:15,manualSpine2Width:15,manualFlapWidth:60,manualCover1Width:108,manualCover2Width:106,manualCover3Width:107
     }
   },
@@ -727,8 +727,12 @@ function renderForm(){
     ].join("")));
 
     groups.push(groupHTML("Tapas y extras", [
-      fieldHTML({key:"coverThickness", label:"Espesor del cartón", suffix:"mm", step:0.1}),
-      liningTypeField(true),
+      fieldHTML({key:"ringCoverType", label:"Tipo de tapa", options:[{value:"rigid",label:"Rígida"},{value:"flexible",label:"Flexible"}], span:true}),
+      ...(form.ringCoverType === "flexible" ? [
+        fieldHTML({key:"frontCoverThickness",label:"Grosor tapa delantera",suffix:"mm",step:0.01}),
+        fieldHTML({key:"backCoverThickness",label:"Grosor tapa posterior",suffix:"mm",step:0.01}),
+        `<div class="grid-span-2 group-note">Ingresa el grosor final de cada tapa, incluido el laminado si lo tuviera.</div>`
+      ] : [fieldHTML({key:"coverThickness", label:"Espesor del cartón", suffix:"mm", step:0.1}), liningTypeField(true)]),
       fieldHTML({
         key:"extraThickness", label:"Otros materiales", suffix:"mm", step:0.1,
         note:"Úsalo si agregas materiales que aumentan el grosor del proyecto, como acetato, bolsillos, varias láminas decorativas u otros elementos especiales. Si no agregaste nada, déjalo en 0.", span:true
@@ -815,7 +819,7 @@ function renderForm(){
     if (node.tagName === "SELECT") {
       node.addEventListener("change", e => {
         form[e.target.dataset.key] = e.target.value;
-        if(e.target.dataset.key === "wrapSource") render();
+        if(["wrapSource","ringCoverType"].includes(e.target.dataset.key)) render();
         else renderOutputs();
       });
     } else {
@@ -850,7 +854,9 @@ function compute(){
   const dividerThickness = dividerCount > 0 ? dividerCount * (estimateCaliper(dividerGsm) / 1000) : 0;
   const guardaThickness = mode !== "ring" && guardaGsm > 0 ? 4 * (estimateCaliper(guardaGsm) / 1000) : 0;
   const bodyThickness = pageThickness + dividerThickness + guardaThickness;
-  const ringThickness = bodyThickness + coverThickness * 2 + liningExtra + extraThickness;
+  const flexibleRing = mode === "ring" && ringSubmode === "ring" && form.ringCoverType === "flexible";
+  const flexibleThickness = key => Math.max(0, Number(form[key]) || 0);
+  const ringThickness = bodyThickness + (flexibleRing ? flexibleThickness("frontCoverThickness") + flexibleThickness("backCoverThickness") : coverThickness * 2 + liningExtra) + extraThickness;
   const spineBase = bodyThickness + coverThickness + liningExtra;
 
   const taco1Thickness = Number(form.taco1Sheets || 0) * (estimateCaliper(form.taco1Gsm || 0) / 1000);
@@ -948,7 +954,7 @@ function renderCards(data){
       : `Reserva por cierre: ${data.ring.closingReserve.toFixed(1)} mm · Disponible: ${Math.max(usefulCapacity - data.ringThickness, 0).toFixed(1)} mm`;
     el.innerHTML = [
       card("Anillo sugerido", data.ring.label, `Ø exterior ${data.ring.diameter.toFixed(1)} mm · ${getRingRangeText(data.ring)}`, true),
-      card("Grosor proyecto", mm(data.ringThickness), "Hojas + tapas + separadores + forro"),
+      card("Grosor proyecto", mm(data.ringThickness), form.ringCoverType === "flexible" ? "Hojas + tapas flexibles + separadores + otros materiales" : "Hojas + tapas + separadores + forro"),
       card("Capacidad interior", mm(data.ring.capacity), "Capacidad aproximada descontando el grosor del alambre"),
       card("Capacidad útil", usefulCapacity == null ? "Por confirmar" : mm(usefulCapacity), usefulHint)
     ].join("");
