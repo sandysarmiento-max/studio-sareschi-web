@@ -401,11 +401,7 @@ function getRecommendedRing(t){
 }
 function getUsefulCapacity(ring){ return ring.closingReserve == null ? null : ring.capacity - ring.closingReserve; }
 function ringComfortNote(ring,thickness){
- const useful=getUsefulCapacity(ring);
- if(useful==null)return 'Capacidad útil pendiente de medición. Verifica físicamente el ajuste y la movilidad de las hojas antes de usar este anillo.';
- if(useful-thickness>1.0001)return '';
- const next=RINGS[RINGS.indexOf(ring)+1];
- return 'El grosor está cerca del límite útil del anillo. '+(next?'Se recomienda considerar '+next.label+' para mayor comodidad al pasar las hojas.'+(getUsefulCapacity(next)==null?' Verifica físicamente esta medida.':''):'Verifica físicamente una medida mayor.');
+ return getUsefulCapacity(ring)==null?'Capacidad útil pendiente de medición. Verifica físicamente el ajuste y la movilidad de las hojas antes de usar este anillo.':'';
 }
 function getRingRangeText(ring){
   const index = RINGS.findIndex(r => r.label === ring.label);
