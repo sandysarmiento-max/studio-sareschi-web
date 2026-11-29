@@ -72,7 +72,7 @@
     } catch(e) { if(id===generation) lock('No se pudo iniciar sesión. Revisa tu correo, contraseña y conexión.'); }
     finally { if(id===generation) busy=false; submit.disabled=false; password.value=''; hidePassword(); }
   });
-  async function signOut(){ generation++; session=null; busy=true; lastCheck=0; form.reset(); hidePassword(); lock('Cerrando sesión…'); try{await client?.auth.signOut({scope:'local'});} finally{busy=false;lock('Inicia sesión con tu cuenta de Studio Sareschi.');} }
+  async function signOut(){ generation++; session=null; busy=true; lastCheck=0; form.reset(); hidePassword(); lock('Cerrando sesión…'); try{await client?.auth.signOut({scope:'local'});} finally{busy=false;lock('Inicia sesión con tu cuenta de Studio Sareschi.');if(shared){window.top.location.href='/';}} }
   exit.addEventListener('click',signOut); logout.addEventListener('click',signOut);
   retry.addEventListener('click',check);
   window.addEventListener('offline',()=>lock('Sin conexión. Tu información sigue guardada.'));
