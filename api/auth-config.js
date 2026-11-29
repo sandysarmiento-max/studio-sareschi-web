@@ -5,6 +5,9 @@ function json(res, status, body) {
 }
 
 module.exports = async function handler(req, res) {
+  if (req.method === 'POST' && req.query?.action === 'aral-calc') {
+    return require('../lib/aral-calc-handler')(req, res);
+  }
   if (req.method !== 'GET') {
     return json(res, 405, { error: 'Method Not Allowed' });
   }

@@ -1276,7 +1276,7 @@ async function requestAral(kind,input){
  if(!client)throw Error('Inicia sesión para calcular.');
  const {data:{session}}=await client.auth.getSession();
  if(!session)throw Error('Inicia sesión para calcular.');
- const response=await fetch('/api/aral-calc-compute',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({kind,input})});
+ const response=await fetch('/api/auth-config?action=aral-calc',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({kind,input})});
  const data=await response.json();
  if(!response.ok)throw Error(data.error||'No se pudo calcular.');
  return data;
