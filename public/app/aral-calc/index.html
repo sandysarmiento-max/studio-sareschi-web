@@ -108,6 +108,7 @@
     .guide-box.ring-profile-box #schematic-svg{max-height:250px}
     .wrap-warning{color:#7f5970;font-weight:700}
     .hidden{display:none}
+    .main[hidden],#cut-panel[hidden]{display:none!important}
     .auth-pending{opacity:0;pointer-events:none}
     .title-row{display:flex;align-items:center;gap:12px}.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#597080}.eyebrow::before{content:'';width:22px;height:1px;background:#78bbb9}.app-logo{width:52px;height:52px;object-fit:contain;flex:0 0 52px}.brand{font-weight:800;color:#12354d;text-decoration:none;letter-spacing:.1px;font-size:15px}.output-block>.section-title,.input-block>.section-title{margin-bottom:10px}.note{color:#597080}.workbench{align-items:stretch}.project-tabs{gap:10px}.pdf-fab{position:fixed;right:18px;bottom:18px;z-index:25;border-color:var(--accent);background:var(--accent);box-shadow:0 10px 24px rgba(7,139,144,.24)}
 
@@ -203,10 +204,19 @@
       <button class="project-btn active" data-project="anillado">Cuaderno anillado</button>
       <button class="project-btn" data-project="conLomo">Cuaderno con lomo</button>
       <button class="project-btn" data-project="conSolapa">Cuaderno con lomo y solapa</button>
-      <button class="project-btn" data-project="compuesto">Porta notas doble lomo</button>
+      <button class="project-btn" data-project="compuesto">Porta notas doble lomo</button><button class="project-btn" type="button" id="cut-tab">Rendimiento de corte</button>
     </div>
   </section>
 
+<section id="cut-panel" class="panel" hidden>
+<div class="workbench"><div class="input-block"><div class="section-title">Rendimiento de corte</div>
+<form id="cut-form"><div class="form-stack">
+<div class="form-group"><label class="label" for="cut-unit">Unidad de medida</label><select id="cut-unit"><option value="cm">Centímetros (cm)</option><option value="mm">Milímetros (mm)</option></select></div>
+<div class="form-group"><div class="group-title">Plancha original</div><div class="compact-grid"><label>Ancho<input id="cut-w" type="number" min=".001" step="any" value="75" required></label><label>Alto<input id="cut-h" type="number" min=".001" step="any" value="105" required></label></div></div>
+<div class="form-group"><div class="group-title">Pieza a cortar</div><div class="compact-grid"><label>Ancho<input id="cut-a" type="number" min=".001" step="any" value="15.5" required></label><label>Alto<input id="cut-b" type="number" min=".001" step="any" value="22" required></label></div></div>
+<div class="form-group"><div class="group-title">Opciones de corte</div><label style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input id="cut-rotate" type="checkbox" checked style="width:auto;min-height:0">Permitir girar piezas 90° (desmarca para respetar la fibra)</label><div class="compact-grid"><label>Margen por borde<input id="cut-margin" type="number" min="0" step="any" value="0" required></label><label>Separación entre piezas<input id="cut-gap" type="number" min="0" step="any" value="0" required></label></div></div>
+<button class="button" type="submit">Calcular distribución</button></div></form></div>
+<div class="output-block"><div class="section-title">Resultados</div><div id="cut-result" aria-live="polite"></div><div class="guide-box"><div class="section-title">Plano de corte</div><div id="cut-diagram"></div><p class="note">Verde: piezas normales · Azul: piezas giradas · Beige: sobrante. Los números identifican piezas, no el orden de corte.</p><p class="note">Distribución sugerida; no garantiza el máximo matemático. Verifica tolerancias de corte.</p></div></div></div></section>
   <main class="main">
     <button class="button pdf-fab" id="pdf-btn">Abrir ficha PDF</button>
     <section class="panel workbench">
@@ -1522,7 +1532,7 @@ function renderOutputs(){
 }
 
 function render(){
-  document.querySelectorAll(".project-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.project === projectKey));
+  document.querySelectorAll(".project-btn[data-project]").forEach(btn => btn.classList.toggle("active", btn.dataset.project === projectKey));
   document.querySelectorAll(".chip").forEach(btn => btn.classList.toggle("active", btn.dataset.preset === selectedPreset));
   renderForm();
   renderOutputs();
@@ -1573,6 +1583,71 @@ document.getElementById("logout-btn").addEventListener("click", async () => {
   }
 });
 render();
+
+function optimizeCut(W,H,A,B,g,rotate){
+  const memo=new Map(), eps=1e-7;
+  const orientations=rotate&&A!==B?[[A,B,false],[B,A,true]]:[[A,B,false]];
+  function count(w,a){return Math.max(0,Math.floor((w+g+eps)/(a+g)));}
+  function solve(w,h,depth=0){
+    const key=w+','+h;
+    if(memo.has(key))return memo.get(key);
+    let best={n:0};
+    for(const [a,b,t] of orientations){
+      const nx=count(w,a),ny=count(h,b),n=nx*ny;
+      if(n>best.n)best={n,nx,ny,a,b,t};
+    }
+    if(!best.n||depth>=60||memo.size>=5000||!rotate)return best;
+    for(const [a,b,t] of orientations){
+      const nx=count(w,a),ny=count(h,b);
+      if(!nx||!ny)continue;
+      for(let k=1;k<=nx;k++){
+        const used=k*(a+g)-g, rest=w-used-g;
+        if(rest+eps<Math.min(A,B))continue;
+        const left={n:k*ny,nx:k,ny,a,b,t},right=solve(rest,h,depth+1);
+        if(left.n+right.n>best.n)best={n:left.n+right.n,axis:'x',offset:used+g,left,right};
+      }
+      for(let k=1;k<=ny;k++){
+        const used=k*(b+g)-g, rest=h-used-g;
+        if(rest+eps<Math.min(A,B))continue;
+        const left={n:nx*k,nx,ny:k,a,b,t},right=solve(w,rest,depth+1);
+        if(left.n+right.n>best.n)best={n:left.n+right.n,axis:'y',offset:used+g,left,right};
+      }
+    }
+    memo.set(key,best);return best;
+  }
+  const root=solve(W,H),pieces=[];
+  function flatten(n,x,y){
+    if(n.axis){flatten(n.left,x,y);flatten(n.right,x+(n.axis==='x'?n.offset:0),y+(n.axis==='y'?n.offset:0));}
+    else if(n.n)for(let j=0;j<n.ny;j++)for(let i=0;i<n.nx;i++)pieces.push({x:x+i*(n.a+g),y:y+j*(n.b+g),w:n.a,h:n.b,turned:n.t});
+  }
+  flatten(root,0,0);return pieces;
+}
+
+(function(){
+const $=id=>document.getElementById(id);
+const main=document.querySelector('.main'), panel=$('cut-panel'), tab=$('cut-tab');
+tab.addEventListener('click',()=>{main.hidden=true;panel.hidden=false;tab.classList.add('active');document.querySelectorAll('.project-btn').forEach(b=>b.classList.remove('active'));calculate();});
+document.querySelectorAll('.project-btn').forEach(b=>b.addEventListener('click',()=>{panel.hidden=true;main.hidden=false;tab.classList.remove('active');}));
+let lastUnit='cm';
+$('cut-unit').addEventListener('change',()=>{const unit=$('cut-unit').value;const factor=unit==='mm'?10:0.1;for(const id of ['cut-w','cut-h','cut-a','cut-b','cut-margin','cut-gap'])$(id).value=Number((Number($(id).value)*factor).toFixed(3));lastUnit=unit;calculate();});
+$('cut-form').addEventListener('submit',e=>{e.preventDefault();calculate();});
+function calculate(){
+ const unit=$('cut-unit').value,f=unit==='cm'?1000:100;
+ const values=['cut-w','cut-h','cut-a','cut-b','cut-margin','cut-gap'].map(id=>Number($(id).value));
+ const [W,H,A,B,m,g]=values.map(v=>Math.round(v*f));
+ const result=$('cut-result'),diagram=$('cut-diagram');
+ if(values.some(v=>!Number.isFinite(v)||v<0)||Math.min(W,H,A,B)<=0||W<=2*m||H<=2*m||Math.max(W,H)>10000000){result.textContent='Revisa las medidas y los márgenes.';diagram.innerHTML='';return;}
+ const w=W-2*m,h=H-2*m;
+ if(w*h/(A*B)>1000||Math.max(w,h)/Math.min(A,B)>100){result.textContent='El plano admite hasta 1000 piezas y 100 piezas por lado. Usa una sección más pequeña.';diagram.innerHTML='';return;}
+ const p=optimizeCut(w,h,A,B,g,$('cut-rotate').checked);
+ const pct=p.length*A*B/(W*H)*100;
+ result.innerHTML='<div class="cards">'+card('Piezas por plancha',String(p.length),'Mejor distribución encontrada',true)+card('Pares de tapas',String(Math.floor(p.length/2)))+card('Aprovechamiento',pct.toFixed(1)+'%')+card('Sobrante',(100-pct).toFixed(1)+'%')+'</div><p class="note">'+p.filter(x=>!x.turned).length+' normales · '+p.filter(x=>x.turned).length+' giradas</p>';
+ const s=Math.min(450/W,500/H),dw=W*s,dh=H*s, x0=(500-dw)/2,y0=35;
+ const fmt=v=>Number((v/f).toFixed(3));
+ diagram.innerHTML='<svg role="img" aria-label="Distribución de piezas" viewBox="0 0 500 '+(dh+70)+'" style="width:100%;max-height:650px"><text x="250" y="19" text-anchor="middle" font-size="13">'+fmt(W)+' '+unit+'</text><rect x="'+x0+'" y="'+y0+'" width="'+dw+'" height="'+dh+'" fill="#e9e0d6" stroke="#958778"/>'+p.map((q,i)=>{const x=x0+(q.x+m)*s,y=y0+(q.y+m)*s,a=q.w*s,b=q.h*s;return '<rect x="'+x+'" y="'+y+'" width="'+a+'" height="'+b+'" fill="'+(q.turned?'#c1d5ea':'#b9d8cc')+'" stroke="#587b79" stroke-width=".8"><title>Pieza '+(i+1)+' · '+fmt(q.w)+' × '+fmt(q.h)+' '+unit+'</title></rect>'+(Math.min(a,b)>25?'<text x="'+(x+a/2)+'" y="'+(y+b/2)+'" dominant-baseline="middle" text-anchor="middle" font-size="'+Math.min(12,a/5,b/4)+'" fill="#254957">'+(i+1)+'</text>':'');}).join('')+'<text x="250" y="'+(dh+57)+'" text-anchor="middle" font-size="12">Alto: '+fmt(H)+' '+unit+' · Pieza: '+fmt(A)+' × '+fmt(B)+' '+unit+'</text></svg>';
+}
+})();
+
 </script>
 </body>
 </html>
