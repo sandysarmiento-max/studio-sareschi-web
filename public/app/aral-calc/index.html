@@ -215,7 +215,7 @@
 <div class="form-group"><div class="group-title">Plancha original</div><div class="compact-grid"><label>Ancho<input id="cut-w" type="number" min=".001" step="any" value="75" required></label><label>Alto<input id="cut-h" type="number" min=".001" step="any" value="105" required></label></div></div>
 <div class="form-group"><div class="group-title">Pieza a cortar</div><div class="compact-grid"><label>Ancho<input id="cut-a" type="number" min=".001" step="any" value="15.5" required></label><label>Alto<input id="cut-b" type="number" min=".001" step="any" value="22" required></label></div></div>
 <div class="form-group"><div class="group-title">Opciones de corte</div><label style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input id="cut-rotate" type="checkbox" checked style="width:auto;min-height:0">Permitir girar piezas 90°</label><div class="compact-grid"><label>Margen por borde (<span id="cut-margin-unit">cm</span>)<input id="cut-margin" type="number" min="0" step="any" value="0" required></label><label>Separación entre piezas (<span id="cut-gap-unit">cm</span>)<input id="cut-gap" type="number" min="0" step="any" value="0" required aria-describedby="cut-gap-help"></label><div class="grid-span-2 group-note" id="cut-gap-help">Usa 0 para cortes sin separación, por ejemplo con cúter en casa. Para guillotina, consulta la tolerancia del servicio: puedes probar 0.1 cm (1 mm) como ejemplo; no es una merma obligatoria.</div></div></div>
-<div class="form-group"><label class="label" for="cut-mode">Modo de corte</label><select id="cut-mode"><option value="normal">Rendimiento</option><option value="guillotine">Guillotina · guía paso a paso</option></select><div id="cut-pref-wrap" hidden><label class="label" for="cut-pref" style="margin-top:8px">Primer corte preferido</label><select id="cut-pref"><option value="short">Por el lado corto</option><option value="long">Por el lado largo</option><option value="auto">Sin preferencia</option></select><p class="note">Se prioriza conservar las piezas. El descarte de bordes puede requerir cortes adicionales.</p></div></div><button class="button" type="submit">Calcular distribución</button></div></form></div>
+<div class="form-group"><label class="label" for="cut-mode">Modo de corte</label><select id="cut-mode"><option value="normal">Rendimiento</option><option value="guillotine">Guillotina · guía paso a paso</option></select><div id="cut-pref-wrap" hidden><label class="label" for="cut-pref" style="margin-top:8px">Primer corte preferido</label><select id="cut-pref"><option value="short">Por el lado corto</option><option value="long">Por el lado largo</option><option value="auto">Sin preferencia</option></select><label class="label" for="cut-limit" style="margin-top:8px">Capacidad máxima de corte (<span id="cut-limit-unit">cm</span>)</label><input id="cut-limit" type="number" min="0.001" step="any" value="80"><p class="note">Consulta el ancho máximo de cuchilla con tu guillotinera. 80 cm es solo un ejemplo.</p><label style="display:flex;gap:8px;align-items:center"><input id="cut-center" type="checkbox" checked style="width:auto;min-height:0">Priorizar el primer corte cerca del centro</label><p class="note">Se prioriza conservar las piezas. El descarte de bordes puede requerir cortes adicionales.</p></div></div><button class="button" type="submit">Calcular distribución</button></div></form></div>
 <div class="output-block"><div class="section-title">Resultados</div><div id="cut-result" aria-live="polite"></div><div class="guide-box"><div class="section-title">Plano de corte</div><div id="cut-diagram"></div><div id="cut-guide" hidden></div><p class="note">Verde: piezas normales · Azul: piezas giradas · Beige: sobrante. Los números identifican piezas, no el orden de corte.</p><p class="note">Distribución sugerida; no garantiza el máximo matemático. Verifica tolerancias de corte.</p></div></div></div></section>
   <main class="main">
     <button class="button pdf-fab" id="pdf-btn">Abrir ficha PDF</button>
@@ -1657,13 +1657,14 @@ function optimizeCut(W,H,A,B,g,rotate){
 }
 
 
-function guillotinePlan(W,H,pieces,preferred){
+function guillotinePlan(W,H,pieces,preferred,limit=Infinity,center=true,forced=null){
   const steps=[], eps=1e-7;
   function split(block,ps,root=false){
     if(!ps.length)return true;
     if(ps.length===1){const p=ps[0];if(p.x===block.x&&p.y===block.y&&p.w===block.w&&p.h===block.h)return true;}
     const options=[];
     for(const axis of ['x','y']){
+      if((axis==='x'?block.h:block.w)>limit)continue;
       const start=block[axis],size=axis==='x'?'w':'h',end=start+block[size];
       const coords=new Set(ps.flatMap(p=>[p[axis],p[axis]+p[size]]));
       for(const pos of coords){
@@ -1673,7 +1674,9 @@ function guillotinePlan(W,H,pieces,preferred){
         if(!blocked)options.push({axis,pos,left,right,productive:!!(left.length&&right.length)});
       }
     }
-    options.sort((a,b)=>Number(root&&b.productive&&b.axis===preferred)-Number(root&&a.productive&&a.axis===preferred)||Number(b.productive)-Number(a.productive)||Math.abs(a.left.length-a.right.length)-Math.abs(b.left.length-b.right.length));
+    if(root&&forced){options.splice(0,options.length,...options.filter(q=>q.axis===forced.axis&&Math.abs(q.pos-forced.pos)<eps));}
+    const distance=q=>Math.abs(q.pos-block[q.axis]-block[q.axis==='x'?'w':'h']/2);
+    options.sort((a,b)=>Number(root&&b.productive&&b.axis===preferred)-Number(root&&a.productive&&a.axis===preferred)||Number(b.productive)-Number(a.productive)||(root&&center?distance(a)-distance(b):0)||Math.abs(a.left.length-a.right.length)-Math.abs(b.left.length-b.right.length));
     for(const q of options){
       const before=steps.length,dim=q.axis==='x'?'w':'h',d=q.pos-block[q.axis],a={...block,[dim]:d,id:block.id+'A'},b={...block,[q.axis]:q.pos,[dim]:block[dim]-d,id:block.id+'B'};
       steps.push({block:{...block},axis:q.axis,pos:q.pos,d,a,b,productive:q.productive,na:q.left.length,nb:q.right.length});
@@ -1685,19 +1688,59 @@ function guillotinePlan(W,H,pieces,preferred){
   return split({x:0,y:0,w:W,h:H,id:'P'},pieces,true)?steps:null;
 }
 
+
+function chooseGuillotine(W,H,A,B,m,g,rotate,axis,limit,center,baseline){
+ const w=W-2*m,h=H-2*m,candidates=[{p:baseline}];
+ const transpose=(p)=>p.map(q=>({x:q.y,y:q.x,w:q.h,h:q.w,turned:q.turned}));
+ if(rotate)candidates.push({p:transpose(optimizeCut(h,w,B,A,g,true))});
+ // Enumerate first partitions around the center and piece-edge multiples.
+ for(const ax of ['x','y']){
+   if((ax==='x'?H:W)>limit)continue;
+   const len=ax==='x'?w:h;
+   const positions=new Set([Math.floor((len-g)/2)]);
+   const dims=rotate?[A,B]:[ax==='x'?A:B];
+   for(const d of dims)for(let n=1;n*(d+g)-g<len&&n<=100;n++){
+      const pos=n*(d+g)-g;positions.add(pos);positions.add(len-g-pos);
+   }
+   const sorted=[...positions].filter(v=>v>0&&v+g<len).sort((a,b)=>Math.abs(a+g/2-len/2)-Math.abs(b+g/2-len/2)).slice(0,18);
+   for(const pos of sorted){
+      const rem=len-pos-g;
+      const left=ax==='x'?optimizeCut(pos,h,A,B,g,rotate):optimizeCut(w,pos,A,B,g,rotate);
+      const right=ax==='x'?optimizeCut(rem,h,A,B,g,rotate):optimizeCut(w,rem,A,B,g,rotate);
+      if(!left.length||!right.length)continue;
+      const p=left.concat(right.map(q=>({...q,x:q.x+(ax==='x'?pos+g:0),y:q.y+(ax==='y'?pos+g:0)})));
+      candidates.push({p,forced:{axis:ax,pos:pos+m}});
+   }
+ }
+ let best=null;
+ for(const {p,forced} of candidates){
+   if(!p.length||p.length>150||best&&p.length<best.p.length)continue;
+   const full=p.map(q=>({...q,x:q.x+m,y:q.y+m}));
+   const steps=guillotinePlan(W,H,full,axis,limit,center,forced);
+   if(!steps)continue;
+   const first=steps[0],match=!axis||first?.axis===axis;
+   const dist=first?Math.abs(first.d-(first.axis==='x'?W:H)/2):0;
+   const rank=[p.length,Number(match),center?-dist:0,-steps.length];
+   if(!best||rank.some((v,i)=>v>best.rank[i]&&rank.slice(0,i).every((x,j)=>x===best.rank[j])))best={p,steps,rank};
+ }
+ return best;
+}
+
 (function(){
 const $=id=>document.getElementById(id);
 const main=document.querySelector('.main'), panel=$('cut-panel'), tab=$('cut-tab');
 tab.addEventListener('click',()=>{main.hidden=true;panel.hidden=false;document.querySelectorAll('.project-btn[data-project]').forEach(b=>b.classList.remove('active'));tab.classList.add('active');calculate();});
 document.querySelectorAll('.project-btn[data-project]').forEach(b=>b.addEventListener('click',()=>{panel.hidden=true;main.hidden=false;tab.classList.remove('active');}));
 let lastUnit='cm';
-$('cut-unit').addEventListener('change',()=>{const unit=$('cut-unit').value;const factor=unit==='mm'?10:0.1;for(const id of ['cut-w','cut-h','cut-a','cut-b','cut-margin','cut-gap'])$(id).value=Number((Number($(id).value)*factor).toFixed(3));lastUnit=unit;calculate();});
+$('cut-unit').addEventListener('change',()=>{const unit=$('cut-unit').value;const factor=unit==='mm'?10:0.1;for(const id of ['cut-w','cut-h','cut-a','cut-b','cut-margin','cut-gap','cut-limit'])$(id).value=Number((Number($(id).value)*factor).toFixed(3));lastUnit=unit;calculate();});
 $('cut-form').addEventListener('submit',e=>{e.preventDefault();calculate();});
 $('cut-mode').addEventListener('change',()=>{$('cut-pref-wrap').hidden=$('cut-mode').value!=='guillotine';calculate();});
 $('cut-pref').addEventListener('change',calculate);
+$('cut-center').addEventListener('change',calculate);
+$('cut-limit').addEventListener('change',calculate);
 function calculate(){
  const unit=$('cut-unit').value,f=unit==='cm'?1000:100;
- $('cut-margin-unit').textContent=unit;$('cut-gap-unit').textContent=unit;
+ $('cut-margin-unit').textContent=unit;$('cut-gap-unit').textContent=unit;$('cut-limit-unit').textContent=unit;
  $('cut-gap-help').textContent='Usa 0 para cortes sin separación, por ejemplo con cúter en casa. Para guillotina, consulta la tolerancia del servicio: puedes probar '+(unit==='cm'?'0.1 cm (1 mm)':'1 mm (0.1 cm)')+' como ejemplo; no es una merma obligatoria.';
  const values=['cut-w','cut-h','cut-a','cut-b','cut-margin','cut-gap'].map(id=>Number($(id).value));
  const [W,H,A,B,m,g]=values.map(v=>Math.round(v*f));
@@ -1710,16 +1753,9 @@ function calculate(){
  const pref=$('cut-pref').value, axis=pref==='auto'?null:(pref==='short'?(W<=H?'y':'x'):(W<=H?'x':'y'));
  let plan=null;
  if(guillotine&&p.length&&p.length<=150){
-   const candidates=[p];
-   if($('cut-rotate').checked)candidates.push(optimizeCut(h,w,B,A,g,true).map(q=>({x:q.y,y:q.x,w:q.h,h:q.w,turned:q.turned})));
-   let best=null;
-   for(const candidate of candidates){
-     const full=candidate.map(q=>({...q,x:q.x+m,y:q.y+m}));
-     const steps=guillotinePlan(W,H,full,axis);
-     if(!steps)continue;
-     const match=!axis||steps.find(s=>s.productive)?.axis===axis;
-     if(!best||candidate.length>best.p.length||(candidate.length===best.p.length&&(Number(match)>Number(best.match)||(match===best.match&&steps.length<best.steps.length))))best={p:candidate,steps,match};
-   }
+   const limit=Math.round(Number($('cut-limit').value)*f);
+   if(!Number.isFinite(limit)||limit<=0){result.textContent='Ingresa una capacidad máxima de corte válida.';diagram.innerHTML='';return;}
+   const best=chooseGuillotine(W,H,A,B,m,g,$('cut-rotate').checked,axis,limit,$('cut-center').checked,p);
    if(best){p=best.p;plan=best.steps;}
  }
  const pct=p.length*A*B/(W*H)*100;
@@ -1729,9 +1765,9 @@ function calculate(){
  diagram.innerHTML='<svg role="img" aria-label="Distribución de piezas" viewBox="0 0 500 '+(dh+70)+'" style="width:100%;max-height:650px"><text x="'+(x0+dw/2)+'" y="19" text-anchor="middle" font-size="13">'+fmt(W)+' '+unit+'</text><text transform="translate('+(x0-15)+','+(y0+dh/2)+') rotate(-90)" text-anchor="middle" font-size="13">'+fmt(H)+' '+unit+'</text><rect x="'+x0+'" y="'+y0+'" width="'+dw+'" height="'+dh+'" fill="#e9e0d6" stroke="#958778"/>'+p.map((q,i)=>{const x=x0+(q.x+m)*s,y=y0+(q.y+m)*s,a=q.w*s,b=q.h*s;return '<rect x="'+x+'" y="'+y+'" width="'+a+'" height="'+b+'" fill="'+(q.turned?'#c1d5ea':'#b9d8cc')+'" stroke="#587b79" stroke-width=".8"><title>Pieza '+(i+1)+' · '+fmt(q.w)+' × '+fmt(q.h)+' '+unit+'</title></rect>'+(Math.min(a,b)>25?'<text x="'+(x+a/2)+'" y="'+(y+b/2)+'" dominant-baseline="middle" text-anchor="middle" font-size="'+Math.min(12,a/5,b/4)+'" fill="#254957">'+(i+1)+'</text>':'');}).join('')+'<text x="250" y="'+(dh+57)+'" text-anchor="middle" font-size="12">Pieza: '+fmt(A)+' × '+fmt(B)+' '+unit+'</text></svg>';
  if(guillotine){
    guide.hidden=false;
-   if(!plan){guide.textContent=p.length>150?'La guía paso a paso admite hasta 150 piezas. Reduce la plancha o usa el modo rendimiento.':'No se encontró una secuencia de guillotina para esta distribución.';return;}
-   const first=plan.find(t=>t.productive), matches=!axis||first?.axis===axis;
-   guide.innerHTML='<div class="section-title" style="margin-top:14px">Guía de guillotina</div><p class="note">Rendimiento original: '+baseline+' · Esta guía: '+p.length+' piezas · '+plan.length+' cortes individuales (sin apilar).</p>'+(matches?'':'<p class="wrap-warning">No se encontró un primer corte productivo por el lado preferido sin sacrificar rendimiento en las distribuciones evaluadas.</p>')+'<p class="note">Cada paso indica la distancia desde el borde izquierdo o superior del bloque indicado, manteniendo su orientación en el plano. Gira el bloque según requiera la máquina. Las franjas de separación se retiran como sobrantes; confirma tolerancias con el servicio.</p><div id="cut-step-list" style="max-height:320px;overflow:auto;display:grid;gap:5px"></div><p id="cut-step-detail" class="group-note" aria-live="polite"></p>';
+   if(!plan){guide.textContent=p.length>150?'La guía paso a paso admite hasta 150 piezas. Reduce la plancha o usa el modo rendimiento.':'No se encontró una secuencia compatible con la capacidad indicada. Verifica la máquina o usa el modo rendimiento.';return;}
+   const first=plan[0], matches=!axis||first?.axis===axis;
+   guide.innerHTML='<div class="section-title" style="margin-top:14px">Guía de guillotina</div><p class="note">Rendimiento original: '+baseline+' · Esta guía: '+p.length+' piezas · '+plan.length+' cortes individuales (sin apilar).</p>'+(p.length<baseline?'<p class="wrap-warning">Esta distribución obtiene '+(baseline-p.length)+' piezas menos que el modo rendimiento.</p>':'')+(first?'<p class="group-note">Primer corte: '+fmt(first.d)+' '+unit+' desde el borde '+(first.axis==='x'?'izquierdo':'superior')+' · Bloques de '+fmt(first.a.w)+' × '+fmt(first.a.h)+' y '+fmt(first.b.w)+' × '+fmt(first.b.h)+' '+unit+'.</p>':'')+(matches?'':'<p class="wrap-warning">No se encontró un primer corte productivo por el lado preferido sin sacrificar rendimiento en las distribuciones evaluadas.</p>')+'<p class="note">Cada paso indica la distancia desde el borde izquierdo o superior del bloque indicado, manteniendo su orientación en el plano. Gira el bloque según requiera la máquina. Las franjas de separación se retiran como sobrantes; confirma tolerancias con el servicio.</p><div id="cut-step-list" style="max-height:320px;overflow:auto;display:grid;gap:5px"></div><p id="cut-step-detail" class="group-note" aria-live="polite"></p>';
    const list=$('cut-step-list'),svg=diagram.querySelector('svg');
    const ns='http://www.w3.org/2000/svg';
    const layer=document.createElementNS(ns,'g');svg.appendChild(layer);
