@@ -1,0 +1,30 @@
+{
+  "name": "Costalia",
+  "short_name": "Costalia",
+  "description": "Costos y precios para tu negocio",
+  "start_url": "/aral-costos/",
+  "scope": "/aral-costos/",
+  "display": "standalone",
+  "background_color": "#F7F2ED",
+  "theme_color": "#1F4E4E",
+  "icons": [
+    {
+      "src": "costalia-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
