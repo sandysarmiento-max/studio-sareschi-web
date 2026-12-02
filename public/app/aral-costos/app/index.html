@@ -1,895 +1,809 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aral Costos</title>
-  <meta name="application-name" content="Aral Costos" />
-  <meta name="apple-mobile-web-app-title" content="Aral Costos" />
-  <meta name="theme-color" content="#EFC2B8" />
-  <link rel="manifest" href="../site.webmanifest?v=3" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Costalia</title>
+<meta name="application-name" content="Aral Costos">
+<meta name="apple-mobile-web-app-title" content="Aral Costos">
+    <meta name="theme-color" content="#EFC2B8">
+<!-- Instalación PWA en pausa hasta validar el control de acceso. -->
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=3">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=3">
+    <style>
+        .toast-aviso {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--texto-principal);
+  color: var(--bg-principal);
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px rgba(91, 64, 55, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9999;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
 
-  <style>
-    .toast-aviso {
-      position: fixed;
-      left: 50%;
-      bottom: 24px;
-      transform: translateX(-50%) translateY(20px);
-      background: var(--texto-principal);
-      color: var(--bg-principal);
-      padding: 12px 18px;
-      border-radius: 999px;
-      font-size: 14px;
-      font-weight: 600;
-      box-shadow: 0 10px 30px rgba(91, 64, 55, 0.25);
-      opacity: 0;
-      pointer-events: none;
-      z-index: 9999;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-    }
+.toast-aviso.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
 
-    .toast-aviso.visible {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
+.toast-aviso.error {
+  background: #9f3f3f;
+  color: #fffaf4;
+}
+        :root {
+            --bg-principal: #FDFBF7; /* Fondo Avena Suave */
+            --bg-tarjeta: #FFFFFF;
+            --texto-principal: #4A3E3D;
+            --texto-secundario: #8A7A78;
+            --primario-rosa: #F3C1B6; /* Rosa empolvado */
+            --primario-rosa-hover: #E8AFA3;
+            --acento-menta: #D2EBD9; /* Verde menta */
+            --texto-menta: #2E6540;
+            --acento-lavanda: #E6E1F3;
+            --borde: #EFEBE4;
+        }
 
-    .toast-aviso.error {
-      background: #9f3f3f;
-      color: #fffaf4;
-    }
+        [data-theme="dark"] {
+            --bg-principal: #1E1A1A;
+            --bg-tarjeta: #2A2423;
+            --texto-principal: #F5EFEB;
+            --texto-secundario: #C5B9B7;
+            --primario-rosa: #D99687;
+            --primario-rosa-hover: #C58374;
+            --acento-menta: #24422B;
+            --texto-menta: #A3E2B5;
+            --acento-lavanda: #373147;
+            --borde: #3A3231;
+        }
 
-    :root {
-      --bg-principal: #fdfbf7;
-      --bg-tarjeta: #ffffff;
-      --texto-principal: #4a3e3d;
-      --texto-secundario: #8a7a78;
-      --primario-rosa: #f3c1b6;
-      --primario-rosa-hover: #e8afa3;
-      --acento-menta: #d2ebd9;
-      --texto-menta: #2e6540;
-      --acento-lavanda: #e6e1f3;
-      --borde: #efebe4;
-    }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        }
 
-    [data-theme="dark"] {
-      --bg-principal: #1e1a1a;
-      --bg-tarjeta: #2a2423;
-      --texto-principal: #f5efeb;
-      --texto-secundario: #c5b9b7;
-      --primario-rosa: #d99687;
-      --primario-rosa-hover: #c58374;
-      --acento-menta: #24422b;
-      --texto-menta: #a3e2b5;
-      --acento-lavanda: #373147;
-      --borde: #3a3231;
-    }
+        body {
+            background-color: #ECE7E1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+            transition: background-color 0.3s;
+        }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    }
+        .phone-container {
+            width: 100%;
+            max-width: 440px;
+            height: 94vh;
+            background-color: var(--bg-principal);
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            overflow: hidden;
+            position: relative;
+        }
 
-    body {
-      background-color: #ece7e1;
-      min-height: 100vh;
-      padding: 10px;
-      transition: background-color 0.3s;
-    }
+        header {
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--borde);
+            background-color: var(--bg-tarjeta);
+            position: relative;
+        }
 
-    #gate-loading,
-    #gate-blocked {
-      max-width: 520px;
-      margin: 28px auto;
-      background: #fff;
-      border: 1px solid #efebe4;
-      border-radius: 14px;
-      padding: 16px;
-    }
+        .header-left {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+        }
 
-    .phone-container {
-      width: 100%;
-      max-width: 440px;
-      height: 94vh;
-      margin: 0 auto;
-      background-color: var(--bg-principal);
-      border-radius: 24px;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
-      overflow: hidden;
-      position: relative;
-    }
+        .logo-text {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--texto-principal);
+            letter-spacing: -0.4px;
+            line-height: 1.1;
+        }
 
-    header {
-      padding: 14px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--borde);
-      background-color: var(--bg-tarjeta);
-    }
+        .logo-text span {
+            color: var(--primario-rosa-hover);
+        }
 
-    .header-left {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
-    }
+        .tagline {
+            font-size: 0.75rem;
+            color: var(--texto-secundario);
+            font-weight: 500;
+        }
 
-    .logo-text {
-      font-size: 1.35rem;
-      font-weight: 700;
-      color: var(--texto-principal);
-      letter-spacing: -0.4px;
-      line-height: 1.1;
-    }
+        main {
+            padding: 15px;
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 85px;
+        }
 
-    .logo-text span {
-      color: var(--primario-rosa-hover);
-    }
+        .card {
+            background-color: var(--bg-tarjeta);
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 15px;
+            border: 1px solid var(--borde);
+        }
 
-    .tagline {
-      font-size: 0.75rem;
-      color: var(--texto-secundario);
-      font-weight: 500;
-    }
+        .section-title {
+            font-size: 1.05rem;
+            margin-bottom: 12px;
+            font-weight: 600;
+            color: var(--texto-principal);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
 
-    main {
-      padding: 15px;
-      flex: 1;
-      overflow-y: auto;
-      padding-bottom: 85px;
-    }
+        .input-group {
+            margin-bottom: 12px;
+        }
 
-    .card {
-      background-color: var(--bg-tarjeta);
-      border-radius: 16px;
-      padding: 18px;
-      margin-bottom: 15px;
-      border: 1px solid var(--borde);
-    }
+        label {
+            display: block;
+            font-size: 0.82rem;
+            margin-bottom: 5px;
+            color: var(--texto-secundario);
+            font-weight: 500;
+        }
 
-    .section-title {
-      font-size: 1.05rem;
-      margin-bottom: 12px;
-      font-weight: 600;
-      color: var(--texto-principal);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
+        input, select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--borde);
+            background-color: var(--bg-principal);
+            color: var(--texto-principal);
+            font-size: 0.95rem;
+            outline: none;
+        }
 
-    .input-group {
-      margin-bottom: 12px;
-    }
+        .flex-inputs {
+            display: flex;
+            gap: 8px;
+        }
 
-    label {
-      display: block;
-      font-size: 0.82rem;
-      margin-bottom: 5px;
-      color: var(--texto-secundario);
-      font-weight: 500;
-    }
+        .btn-main {
+            width: 100%;
+            padding: 14px;
+            background-color: var(--primario-rosa);
+            color: #4A3E3D;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
 
-    input,
-    select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--borde);
-      background-color: var(--bg-principal);
-      color: var(--texto-principal);
-      font-size: 0.95rem;
-      outline: none;
-    }
+        .btn-secondary {
+            background-color: var(--acento-lavanda);
+        }
 
-    .flex-inputs {
-      display: flex;
-      gap: 8px;
-    }
+        .backup-note {
+            font-size: 0.82rem;
+            color: var(--texto-secundario);
+            line-height: 1.4;
+            margin-bottom: 12px;
+        }
 
-    .btn-main {
-      width: 100%;
-      padding: 14px;
-      background-color: var(--primario-rosa);
-      color: #4a3e3d;
-      border: none;
-      border-radius: 12px;
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
+        .backup-actions {
+            display: flex;
+            gap: 8px;
+        }
 
-    .btn-secondary {
-      background-color: var(--acento-lavanda);
-    }
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--bg-principal);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            font-size: 0.88rem;
+            color: var(--texto-principal);
+            border-left: 4px solid var(--primario-rosa);
+        }
 
-    .backup-note {
-      font-size: 0.82rem;
-      color: var(--texto-secundario);
-      line-height: 1.4;
-      margin-bottom: 12px;
-    }
+        .btn-delete {
+            background: none;
+            border: none;
+            color: #C66;
+            cursor: pointer;
+            font-weight: bold;
+            margin-left: 8px;
+        }
 
-    .backup-actions {
-      display: flex;
-      gap: 8px;
-    }
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--texto-principal);
+        }
 
-    .item-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background-color: var(--bg-principal);
-      padding: 10px;
-      border-radius: 8px;
-      margin-bottom: 6px;
-      font-size: 0.88rem;
-      color: var(--texto-principal);
-      border-left: 4px solid var(--primario-rosa);
-    }
+        input[type="range"] {
+            flex: 1;
+            accent-color: var(--primario-rosa-hover);
+        }
 
-    .btn-delete {
-      background: none;
-      border: none;
-      color: #c66;
-      cursor: pointer;
-      font-weight: bold;
-      margin-left: 8px;
-    }
+        .range-value {
+            min-width: 50px;
+            text-align: right;
+            font-weight: 600;
+        }
 
-    .slider-container {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      color: var(--texto-principal);
-    }
+        .result-box {
+            background-color: var(--acento-menta);
+            color: var(--texto-menta);
+            border-radius: 14px;
+            padding: 15px;
+            text-align: center;
+        }
 
-    input[type="range"] {
-      flex: 1;
-      accent-color: var(--primario-rosa-hover);
-    }
+        .result-box .price {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-top: 5px;
+        }
 
-    .range-value {
-      min-width: 50px;
-      text-align: right;
-      font-weight: 600;
-    }
+        .desglose-texto {
+            font-size: 0.8rem;
+            color: var(--texto-secundario);
+            margin-top: 10px;
+            line-height: 1.4;
+        }
 
-    .result-box {
-      background-color: var(--acento-menta);
-      color: var(--texto-menta);
-      border-radius: 14px;
-      padding: 15px;
-      text-align: center;
-    }
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 70px;
+            background-color: var(--bg-tarjeta);
+            border-top: 1px solid var(--borde);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 10;
+        }
 
-    .result-box .price {
-      font-size: 1.8rem;
-      font-weight: 800;
-      margin-top: 5px;
-    }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: none;
+            border: none;
+            color: var(--texto-secundario);
+            font-size: 0.72rem;
+            cursor: pointer;
+            font-weight: 500;
+            flex: 1;
+        }
 
-    .desglose-texto {
-      font-size: 0.8rem;
-      color: var(--texto-secundario);
-      margin-top: 10px;
-      line-height: 1.4;
-    }
+        .nav-item.active {
+            color: var(--primario-rosa-hover);
+            font-weight: 700;
+        }
 
-    .bottom-nav {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 100%;
-      height: 70px;
-      background-color: var(--bg-tarjeta);
-      border-top: 1px solid var(--borde);
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      z-index: 10;
-    }
+        .nav-item span {
+            font-size: 1.2rem;
+            margin-bottom: 2px;
+        }
 
-    .nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      background: none;
-      border: none;
-      color: var(--texto-secundario);
-      font-size: 0.72rem;
-      cursor: pointer;
-      font-weight: 500;
-      flex: 1;
-    }
+        .modal {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.4);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
 
-    .nav-item.active {
-      color: var(--primario-rosa-hover);
-      font-weight: 700;
-    }
-
-    .nav-item span {
-      font-size: 1.2rem;
-      margin-bottom: 2px;
-    }
-
-    .modal {
-      display: none;
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-color: rgba(0, 0, 0, 0.4);
-      z-index: 100;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-    }
-
-    .modal-content {
-      background-color: var(--bg-tarjeta);
-      border-radius: 20px;
-      padding: 20px;
-      width: 100%;
-      max-width: 360px;
-    }
-  </style>
+        .modal-content {
+            background-color: var(--bg-tarjeta);
+            border-radius: 20px;
+            padding: 20px;
+            width: 100%;
+            max-width: 360px;
+        }
+        .dynamic-row { display:flex; gap:8px; align-items:center; margin:8px 0; }
+        .dynamic-row input { min-width:0; }
+        .dynamic-row .btn-delete { flex:0 0 auto; }
+        .unit-fields { display:flex; gap:8px; margin-top:8px; }
+        .unit-fields > * { flex:1; min-width:0; }
+    </style>
 </head>
 <body>
-  <main id="gate-loading">
-    <h1 style="font-size:1.1rem;margin:0 0 8px;">Aral Costos</h1>
-    <p style="margin:0;color:#6f6471;">Validando acceso…</p>
-  </main>
+<style>
+html:not(.costalia-authorized) .phone-container {visibility:hidden!important;pointer-events:none!important}
+#costalia-access[hidden],#costalia-access [hidden]{display:none!important}
+#costalia-access{position:fixed;inset:0;z-index:2147483647;background:#fdfbf7;color:#4a3e3d;display:grid;place-items:center;padding:20px;overflow:auto;font-family:system-ui,sans-serif}
+#costalia-access .access-card{width:min(100%,360px);margin:auto;background:white;padding:24px;border:1px solid #e8ded9;border-radius:16px;box-sizing:border-box}
+#costalia-access h1{font-size:28px;margin:0 0 10px;color:#326b69}#costalia-access p{font-size:14px;line-height:1.5;margin:10px 0}
+#costalia-access label{display:block;font-size:13px;margin:12px 0 4px}#costalia-access input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #cfc3bc;border-radius:8px;font-size:16px;color:#4a3e3d;background:white}
+#costalia-access button{width:100%;padding:10px;margin-top:12px;border:0;border-radius:8px;background:#326b69;color:white;cursor:pointer;font-size:14px}#costalia-access button:disabled{opacity:.6}
+#costalia-access .access-password-wrap{position:relative}#costalia-access .access-password-wrap input{padding-right:46px}#costalia-access #access-toggle-password{position:absolute;right:3px;top:2px;bottom:2px;width:40px;margin:0;padding:0;background:transparent;color:#326b69;display:grid;place-items:center}
+#costalia-logout{border:0;background:transparent;color:inherit;cursor:pointer;font-size:18px;padding:4px}
+</style>
+<section id="costalia-access" aria-label="Acceso a Costalia"><div class="access-card"><h1>Costalia</h1><p>Costos y precios para tu negocio</p><p id="costalia-access-message" role="status" aria-live="polite">Verificando acceso…</p><form id="costalia-login" hidden><label for="access-email">Correo electrónico</label><input id="access-email" name="email" type="email" autocomplete="username" required><label for="access-password">Contraseña</label><div class="access-password-wrap"><input id="access-password" name="password" type="password" autocomplete="current-password" required><button type="button" id="access-toggle-password" aria-label="Mostrar contraseña" aria-pressed="false"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="access-eye-slash" d="M3 3l18 18" hidden/></svg></button></div><button type="submit">Ingresar</button></form><button id="costalia-retry" hidden>Volver a verificar</button><button id="costalia-exit" hidden>Cerrar sesión</button><noscript>Activa JavaScript para utilizar Costalia.</noscript></div></section>
 
-  <main id="gate-blocked" style="display:none;">
-    <h1 style="font-size:1.1rem;margin:0 0 8px;">Acceso bloqueado</h1>
-    <p style="margin:0 0 10px;">Tu cuenta no tiene acceso activo a Aral Costos.</p>
-    <a href="/acceso/?app=aral_costos">Volver a acceso</a>
-  </main>
 
-  <div id="app-root" style="display:none;">
-    <div class="phone-container">
-      <header>
+<div class="phone-container" inert>
+    <header>
         <div class="header-left">
-          <div class="logo-text">Aral<span>Costos</span></div>
-          <div class="tagline">Tu Taller de Precisión</div>
+            <div class="logo-text">Aral<span>Costos</span></div>
+            <div class="tagline">Tu Taller de Precisión</div>
         </div>
-        <div style="display:flex; align-items:center; gap:8px;">
-          <button style="background:none; border:1px solid var(--borde); color:var(--texto-principal); font-size:0.8rem; font-weight:600; border-radius:999px; padding:4px 10px; cursor:pointer;" onclick="cerrarSesionApp()">Salir</button>
-          <button style="background:none; border:none; font-size:1.1rem; cursor:pointer;" onclick="toggleTheme()">🌙</button>
-        </div>
-      </header>
+        <button id="costalia-logout" type="button" title="Cerrar sesión" aria-label="Cerrar sesión"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m11-9h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></svg></button><button style="background:none; border:none; font-size:1.1rem; cursor:pointer;" onclick="toggleTheme()">🌙</button>
+    </header>
 
-      <main id="tab-costear">
+    <main id="tab-costear">
         <div class="card" style="padding: 10px 15px; display:flex; justify-content:space-between; align-items:center;">
-          <label style="margin:0;">Moneda Actual:</label>
-          <select id="currency" onchange="calcularPrecio()" style="width:auto; padding:4px 8px;">
-            <option value="S/." data-symbol="S/.">PEN (S/.) - Sol Peruano</option>
-            <option value="$" data-symbol="$">MXN ($) - Peso Mexicano</option>
-            <option value="$" data-symbol="$">COP ($) - Peso Colombiano</option>
-            <option value="$" data-symbol="$">ARS ($) - Peso Argentino</option>
-            <option value="$" data-symbol="$">CLP ($) - Peso Chileno</option>
-            <option value="Bs" data-symbol="Bs">BOB (Bs) - Boliviano</option>
-            <option value="₡" data-symbol="₡">CRC (₡) - Colón Costarricense</option>
-            <option value="$" data-symbol="$">USD ($) - Dólar Estadounidense</option>
-            <option value="€" data-symbol="€">EUR (€) - Euro (España)</option>
-          </select>
+            <label style="margin:0;">Moneda:</label>
+            <select id="currency" onchange="calcularPrecio()" style="width:auto; padding:4px 8px;">
+    <option value="S/." data-symbol="S/.">PEN (S/.) - Sol Peruano</option>
+    <option value="$" data-symbol="$">MXN ($) - Peso Mexicano</option>
+    <option value="$" data-symbol="$">COP ($) - Peso Colombiano</option>
+    <option value="$" data-symbol="$">ARS ($) - Peso Argentino</option>
+    <option value="$" data-symbol="$">CLP ($) - Peso Chileno</option>
+    <option value="Bs" data-symbol="Bs">BOB (Bs) - Boliviano</option>
+    <option value="₡" data-symbol="₡">CRC (₡) - Colón Costarricense</option>
+    <option value="$" data-symbol="$">USD ($) - Dólar Estadounidense</option>
+    <option value="€" data-symbol="€">EUR (€) - Euro (España)</option>
+</select>
         </div>
 
         <div class="card">
-          <div class="section-title">🌸 Materiales Seleccionados</div>
-          <button class="btn-main" style="background-color:var(--acento-lavanda); margin-bottom:12px;" onclick="abrirModalCatalogo()">
-            📥 Traer de mi Despensa Aral
-          </button>
-          <div id="listaMaterialesProducto"></div>
+            <div class="section-title">🌸 Materiales Seleccionados</div>
+            <button class="btn-main" style="background-color:var(--acento-lavanda); margin-bottom:12px;" onclick="abrirModalCatalogo()">
+                📥 Traer de mi Despensa Aral
+            </button>
+            <div id="listaMaterialesProducto"></div>
         </div>
 
         <div class="card">
-          <div class="section-title">⏳ Tiempo y Margen</div>
-          <div class="input-group">
-            <label for="horas">Horas dedicadas a este proyecto</label>
-            <div class="slider-container">
-              <input type="range" id="horas" min="0.5" max="12" step="0.5" value="2" oninput="updateHorasLabel(this.value)">
-              <span class="range-value" id="horasLabel">2 hrs</span>
+            <div class="section-title">Mano de obra y ganancia</div>
+            <div class="input-group">
+                <label for="horas">Horas dedicadas a este proyecto</label>
+                <div class="slider-container">
+                    <input type="range" id="horas" min="0.5" max="12" step="0.5" value="2" oninput="updateHorasLabel(this.value)">
+                    <span class="range-value" id="horasLabel">2 hrs</span>
+                </div>
             </div>
-          </div>
-          <div class="input-group">
-            <label for="valorHora">Tu pago por hora de trabajo</label>
-            <input type="number" id="valorHora" value="12">
-          </div>
-          <div class="input-group">
-            <label for="margen">Margen de Ganancia Neto (%)</label>
-            <div class="slider-container">
-              <input type="range" id="margen" min="10" max="150" step="5" value="50" oninput="updateMargenLabel(this.value)">
-              <span class="range-value" id="margenLabel">50%</span>
+            <div class="input-group">
+                <label for="valorHora">Tu pago por hora de trabajo</label>
+                <input type="number" id="valorHora" value="12">
             </div>
-          </div>
+            <div class="input-group">
+                <label for="margen">Margen de Ganancia Neto (%)</label>
+                <div class="slider-container">
+                    <input type="range" id="margen" min="10" max="150" step="5" value="50" oninput="updateMargenLabel(this.value)">
+                    <span class="range-value" id="margenLabel">50%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="section-title">Empaque</div>
+            <div class="backup-note">Agrega cada empaque utilizado; sus montos se suman al costo del producto.</div>
+            <div id="listaEmpaques"></div>
+            <button type="button" class="btn-main btn-secondary" onclick="agregarEmpaque()">+ Agregar empaque</button>
         </div>
 
         <div class="card" style="border-color: var(--primario-rosa);">
-          <div class="section-title">💎 Precio Sugerido Aral</div>
-          <div class="result-box">
-            <div class="price" id="precioFinal">S/. 0.00</div>
-          </div>
-          <div class="desglose-texto" id="desgloseCostos"></div>
+            <div class="section-title">💎 Precio Sugerido Aral</div>
+            <div class="result-box">
+                <div class="price" id="precioFinal">S/. 0.00</div>
+            </div>
+            <div class="desglose-texto" id="desgloseCostos"></div>
         </div>
-      </main>
+    </main>
 
-      <main id="tab-despensa" style="display: none;">
+    <main id="tab-despensa" style="display: none;">
         <div class="card">
-          <div class="section-title">📦 Mi Despensa de Insumos</div>
-          <div class="input-group">
-            <label>Nombre del Insumo</label>
-            <input type="text" id="despensaNombre" placeholder="Ej: Cartón Gris, Vinil, Hojas">
-          </div>
-          <div class="flex-inputs">
-            <div style="flex:1;"><label>Costo Paquete</label><input type="number" id="despensaCostoPaquete" step="0.1"></div>
-            <div style="flex:1;"><label>Unidades</label><input type="number" id="despensaCantidadPaquete"></div>
-          </div>
-          <button class="btn-main" style="margin-top:12px;" onclick="guardarEnDespensaGlobal()">💾 Guardar en Almacén</button>
+            <details id="costaliaNuevoInsumo"><summary>Nuevo insumo</summary><div class="costalia-form-body">
+            <div class="input-group">
+                <label>Nombre del Insumo</label>
+                <input type="text" id="despensaNombre" placeholder="Ej.: harina, tela, cartón">
+            </div>
+            <div class="flex-inputs">
+                <div style="flex:1;"><label>Cantidad comprada</label><input type="number" id="despensaCantidadPaquete" min="0" step="any"></div>
+                <div style="flex:1;"><label>Unidad de compra</label><select id="despensaUnidadCompra" onchange="actualizarUnidadPersonalizada('despensaUnidadCompra','despensaUnidadOtra')"></select></div>
+            </div>
+            <div class="input-group" id="despensaUnidadOtraWrap" style="display:none"><label>Especifica la unidad</label><input id="despensaUnidadOtra" type="text" placeholder="Ej: docena"></div>
+            <div class="input-group"><label>Costo total de compra</label><input type="number" id="despensaCostoPaquete" min="0" step="any"></div>
+            <button class="btn-main" style="margin-top:12px;" onclick="guardarEnDespensaGlobal()">Guardar insumo</button></div></details>
         </div>
         <div class="card">
-          <div class="section-title">Banco de Materiales Registrados</div>
-          <div id="listaDespensaGlobal"></div>
+            <div class="section-title">Mis insumos</div>
+            <div id="listaDespensaGlobal"></div>
         </div>
-      </main>
+    </main>
 
-      <main id="tab-gastos" style="display: none;">
+    <main id="tab-gastos" style="display: none;">
         <div class="card">
-          <div class="section-title">🏢 Costos Operativos Mensuales</div>
-          <div class="input-group"><label>Empaque por unidad</label><input type="number" id="gastoEmpaque" value="2.50" oninput="recalcularGastosVariables()"></div>
-          <div class="input-group"><label>Luz mensual</label><input type="number" id="gastoLuz" value="40.00" oninput="recalcularGastosVariables()"></div>
-          <div class="input-group"><label>Agua mensual</label><input type="number" id="gastoAgua" value="15.00" oninput="recalcularGastosVariables()"></div>
-          <div class="input-group"><label>Alquiler / Espacio</label><input type="number" id="gastoAlquiler" value="150.00" oninput="recalcularGastosVariables()"></div>
-          <div class="input-group"><label>Otros gastos variables</label><input type="number" id="gastoOtros" value="20.00" oninput="recalcularGastosVariables()"></div>
-          <div class="input-group"><label>Horas de taller trabajadas al mes</label><input type="number" id="horasMensualesTaller" value="80" oninput="recalcularGastosVariables()"></div>
-          <div class="result-box" style="background-color:var(--acento-lavanda); color:var(--texto-principal);">
-            <div style="font-size:0.85rem;">Costo operativo por hora:</div>
-            <div class="price" id="costoGastoPorHora" style="font-size:1.4rem;">S/. 2.81</div>
-          </div>
+            <div class="section-title">🏢 Costos Operativos Mensuales</div>
+            <div class="input-group"><label>Gastos mensuales</label><div id="listaGastosMensuales"></div><button type="button" class="btn-main btn-secondary" onclick="agregarGastoMensual()">+ Agregar gasto</button></div>
+            <div class="input-group"><label>Horas de taller trabajadas al mes</label><input type="number" id="horasMensualesTaller" value="80" oninput="recalcularGastosVariables()"></div>
+            <div class="result-box" style="background-color:var(--acento-lavanda); color:var(--texto-principal);">
+                <div style="font-size:0.85rem;">Costo operativo por hora:</div>
+                <div class="price" id="costoGastoPorHora" style="font-size:1.4rem;">S/. 2.81</div>
+            </div>
         </div>
 
         <div class="card">
-          <div class="section-title">🧾 Respaldo de datos</div>
-          <p class="backup-note">Guarda una copia de tu despensa, materiales seleccionados, taller y ajustes. Úsala si cambias de celular o necesitas recuperar tu información.</p>
-          <div class="backup-actions">
-            <button class="btn-main" onclick="exportarRespaldo()">⬇️ Exportar</button>
-            <button class="btn-main btn-secondary" onclick="seleccionarArchivoRespaldo()">⬆️ Importar</button>
-          </div>
-          <input type="file" id="archivoRespaldo" accept="application/json,.json" style="display:none" onchange="importarRespaldo(event)">
+            <div class="section-title">🧾 Respaldo de datos</div>
+            <p class="backup-note">Guarda una copia de tu despensa, materiales seleccionados, taller y ajustes. Úsala si cambias de celular o necesitas recuperar tu información.</p>
+            <div class="backup-actions">
+                <button class="btn-main" onclick="exportarRespaldo()">⬇️ Exportar</button>
+                <button class="btn-main btn-secondary" onclick="seleccionarArchivoRespaldo()">⬆️ Importar</button>
+            </div>
+            <input type="file" id="archivoRespaldo" accept="application/json,.json" style="display:none" onchange="importarRespaldo(event)">
         </div>
-      </main>
+    </main>
 
-      <nav class="bottom-nav">
+    <nav class="bottom-nav">
         <button class="nav-item active" id="btnNavCostear" onclick="cambiarPestana('costear')"><span>✨</span>Costear</button>
         <button class="nav-item" id="btnNavDespensa" onclick="cambiarPestana('despensa')"><span>📦</span>Despensa</button>
         <button class="nav-item" id="btnNavGastos" onclick="cambiarPestana('gastos')"><span>🏢</span>Taller</button>
-      </nav>
+    </nav>
 
-      <div class="modal" id="modalCantidadInsumo">
+    <div class="modal" id="modalCantidadInsumo">
         <div class="modal-content" style="padding:20px;">
-          <div class="section-title">📐 Cantidad a usar</div>
-          <div id="modalInsumoTexto"></div>
-          <div class="input-group" style="margin-top:10px;"><label>Unidades para este proyecto:</label><input type="number" id="cantidadUnidadesUsadas" value="1"></div>
-          <div style="display:flex; gap:10px; margin-top:15px;">
-            <button class="btn-main" style="background-color:var(--borde);" onclick="cerrarModalCatalogo()">Cancelar</button>
-            <button class="btn-main" onclick="confirmarAdicionInsumo()">Añadir</button>
-          </div>
+            <div class="section-title">📐 Cantidad a usar</div>
+            <div id="modalInsumoTexto"></div>
+            <div class="input-group" style="margin-top:10px;"><label>Cantidad usada:</label><input type="number" id="cantidadUnidadesUsadas" value="1" min="0" step="any"></div>
+            <div class="input-group"><label>Unidad usada</label><select id="unidadUsada"></select><input id="unidadUsadaOtra" type="text" placeholder="Especifica la unidad" style="display:none;margin-top:8px"></div>
+            <div style="display:flex; gap:10px; margin-top:15px;">
+                <button class="btn-main" style="background-color:var(--borde);" onclick="cerrarModalCatalogo()">Cancelar</button>
+                <button class="btn-main" onclick="confirmarAdicionInsumo()">Añadir</button>
+            </div>
         </div>
-      </div>
     </div>
-  </div>
+</div>
 
-  <script>
-    const APP_KEY = 'aral_costos';
-
-    async function gateAccess() {
-      const loading = document.getElementById('gate-loading');
-      const blocked = document.getElementById('gate-blocked');
-      const appRoot = document.getElementById('app-root');
-
-      try {
-        const response = await fetch('/api/auth-config', { headers: { Accept: 'application/json' } });
-        if (!response.ok) throw new Error('No se pudo cargar auth-config');
-        const config = await response.json();
-
-        if (!config.enabled) {
-          loading.style.display = 'none';
-          blocked.style.display = 'block';
-          return;
-        }
-
-        const supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
-        const { data: { session } } = await supabaseClient.auth.getSession();
-
-        if (!session) {
-          window.location.href = '/acceso/?app=aral_costos&next=%2Fapp%2Faral-costos%2F';
-          return;
-        }
-
-        const { data, error } = await supabaseClient
-          .from('app_access')
-          .select('id')
-          .eq('app_key', APP_KEY)
-          .eq('status', 'active')
-          .limit(1)
-          .maybeSingle();
-
-        if (error || !data) {
-          loading.style.display = 'none';
-          blocked.style.display = 'block';
-          return;
-        }
-
-        loading.style.display = 'none';
-        appRoot.style.display = 'block';
-      } catch {
-        loading.style.display = 'none';
-        blocked.style.display = 'block';
-      }
-    }
-
-    gateAccess();
-
-    async function cerrarSesionApp() {
-      try {
-        const response = await fetch('/api/auth-config', { headers: { Accept: 'application/json' } });
-        if (response.ok) {
-          const config = await response.json();
-          if (config.enabled) {
-            const supabaseClient = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
-            await supabaseClient.auth.signOut();
-          }
-        }
-      } catch {
-        // Ignorar errores de salida y continuar con redirección.
-      }
-
-      try {
-  window.top.location.href = '/acceso/?app=aral_costos';
-} catch {
-  window.location.href = '/acceso/?app=aral_costos';
-}
-    }
-  </script>
-
-  <script>
-    const STORAGE_KEY = "aralCostosDataV1";
+<script>
+    // La versión anterior seguirá usando únicamente su propio almacenamiento.
+    const STORAGE_KEY = "aralCostosDataV2";
+    const LEGACY_STORAGE_KEY = "aralCostosDataV1";
+    let almacenamientoListo = false;
+    let ultimaVersionGuardada = null;
+    let avisoGuardado = false;
+    const UNIDADES = ["unidad", "kg", "g", "litro", "ml", "metro", "cm", "paquete", "caja", "rollo", "ovillo", "otro"];
+    const ETIQUETAS_UNIDAD = { unidad:"unidad", kg:"kg", g:"g", litro:"litro", ml:"ml", metro:"metro", cm:"cm", paquete:"paquete", caja:"caja", rollo:"rollo", ovillo:"ovillo", otro:"otro" };
     const DEFAULT_DESPENSA = [
-      { nombre: "Cartón Gris 2mm", costoPaquete: 45.00, cantidadPaquete: 10, costoUnitario: 4.50 },
-      { nombre: "Anillos Doble Ring", costoPaquete: 50.00, cantidadPaquete: 25, costoUnitario: 2.00 }
+        { nombre:"Cartón Gris 2mm", costoPaquete:45, cantidadPaquete:10, unidadCompra:"unidad", costoUnitario:4.5 },
+        { nombre:"Anillos Doble Ring", costoPaquete:50, cantidadPaquete:25, unidadCompra:"unidad", costoUnitario:2 }
     ];
-
-    let despensaGlobal = [...DEFAULT_DESPENSA];
-    let materialesDelProductoActual = [];
-    let costoPorHoraOperativo = 0;
-    let restaurandoDatos = false;
-
-    function numeroSeguro(valor, respaldo = 0) {
-      const numero = parseFloat(valor);
-      return Number.isFinite(numero) ? numero : respaldo;
-    }
-
-    function valorInput(id, respaldo = "") {
-      const campo = document.getElementById(id);
-      return campo ? campo.value : respaldo;
-    }
-
+    let despensaGlobal = [...DEFAULT_DESPENSA], materialesDelProductoActual = [], empaquesProducto = [], gastosMensuales = [];
+    let costoPorHoraOperativo = 0, restaurandoDatos = false;
+    const gastoMensualInicial = [{nombre:"Luz",monto:40},{nombre:"Agua",monto:15},{nombre:"Alquiler / Espacio",monto:150},{nombre:"Otros gastos",monto:20}];
+    function numeroSeguro(valor, respaldo=0) { const n=parseFloat(valor); return Number.isFinite(n)?n:respaldo; }
+    function valorInput(id, respaldo="") { return document.getElementById(id)?.value ?? respaldo; }
+    function escaparHtml(valor) { return String(valor ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+    function unidadNormalizada(u) { return String(u || "unidad"); }
     function normalizarDespensa(items) {
-      if (!Array.isArray(items)) return [];
-      return items.map((item) => {
-        const costoPaquete = numeroSeguro(item.costoPaquete, 0);
-        const cantidadPaquete = numeroSeguro(item.cantidadPaquete, 0);
-        const costoUnitario = numeroSeguro(item.costoUnitario, cantidadPaquete > 0 ? costoPaquete / cantidadPaquete : 0);
-        return {
-          nombre: String(item.nombre || item.font || "").trim(),
-          costoPaquete,
-          cantidadPaquete,
-          costoUnitario
-        };
-      }).filter((item) => item.nombre && item.costoPaquete > 0 && item.cantidadPaquete > 0);
+        if(!Array.isArray(items)) return [];
+        return items.map(item=>{
+            const costoPaquete=numeroSeguro(item.costoPaquete ?? item.costoCompra,0), cantidadPaquete=numeroSeguro(item.cantidadPaquete ?? item.cantidadCompra,0);
+            const unidadCompra=unidadNormalizada(item.unidadCompra || item.unidad || "unidad");
+            return {nombre:String(item.nombre||item.font||"").trim(),costoPaquete,cantidadPaquete,unidadCompra,costoUnitario:numeroSeguro(item.costoUnitario,cantidadPaquete>0?costoPaquete/cantidadPaquete:0)};
+        }).filter(i=>i.nombre&&i.costoPaquete>0&&i.cantidadPaquete>0);
     }
-
     function normalizarMateriales(items) {
-      if (!Array.isArray(items)) return [];
-      return items.map((item) => ({
-        nombre: String(item.nombre || "").trim(),
-        cantidadUsada: numeroSeguro(item.cantidadUsada, 0),
-        costoFinalCalculado: numeroSeguro(item.costoFinalCalculado, 0)
-      })).filter((item) => item.nombre && item.cantidadUsada > 0 && item.costoFinalCalculado >= 0);
+        if(!Array.isArray(items)) return [];
+        return items.map(item=>({nombre:String(item.nombre||"").trim(),cantidadUsada:numeroSeguro(item.cantidadUsada,0),unidadUsada:unidadNormalizada(item.unidadUsada||"unidad"),costoFinalCalculado:numeroSeguro(item.costoFinalCalculado,0)})).filter(i=>i.nombre&&i.cantidadUsada>0&&i.costoFinalCalculado>=0);
     }
-
-    function obtenerFormularioActual() {
-      return {
-        currencyIndex: document.getElementById('currency')?.selectedIndex || 0,
-        horas: valorInput('horas', '2'),
-        valorHora: valorInput('valorHora', '12'),
-        margen: valorInput('margen', '50'),
-        gastoEmpaque: valorInput('gastoEmpaque', '2.50'),
-        gastoLuz: valorInput('gastoLuz', '40.00'),
-        gastoAgua: valorInput('gastoAgua', '15.00'),
-        gastoAlquiler: valorInput('gastoAlquiler', '150.00'),
-        gastoOtros: valorInput('gastoOtros', '20.00'),
-        horasMensualesTaller: valorInput('horasMensualesTaller', '80')
-      };
+    function normalizarFilas(items, defaults=[]) { return Array.isArray(items)?items.map(x=>({nombre:String(x.nombre||"").trim(),monto:numeroSeguro(x.monto ?? x.valor,0)})).filter(x=>x.nombre||x.monto>0):defaults.map(x=>({...x})); }
+    function formulariosV1(datos) { const f=datos.formulario||{}; return {
+        empaquesProducto:Array.isArray(datos.empaquesProducto)?normalizarFilas(datos.empaquesProducto):([{nombre:"Empaque",monto:numeroSeguro(f.gastoEmpaque,2.5)}].filter(x=>x.monto>0)),
+        gastosMensuales:Array.isArray(datos.gastosMensuales)?normalizarFilas(datos.gastosMensuales):[
+            {nombre:"Luz",monto:numeroSeguro(f.gastoLuz,40)}, {nombre:"Agua",monto:numeroSeguro(f.gastoAgua,15)}, {nombre:"Alquiler / Espacio",monto:numeroSeguro(f.gastoAlquiler,150)}, {nombre:"Otros gastos",monto:numeroSeguro(f.gastoOtros,20)}
+        ], formulario:f
+    }; }
+    function obtenerFormularioActual() { return {currencyIndex:document.getElementById('currency')?.selectedIndex||0,horas:valorInput('horas','2'),valorHora:valorInput('valorHora','12'),margen:valorInput('margen','50'),horasMensualesTaller:valorInput('horasMensualesTaller','80')}; }
+    function aplicarFormulario(datos={}) {
+        ['horas','valorHora','margen','horasMensualesTaller'].forEach(id=>{if(datos[id]!==undefined) document.getElementById(id).value=datos[id];});
+        if(datos.currencyIndex!==undefined) document.getElementById('currency').selectedIndex=Math.min(Math.max(parseInt(datos.currencyIndex,10)||0,0),document.getElementById('currency').options.length-1);
+        updateHorasLabel(valorInput('horas','2'),false); updateMargenLabel(valorInput('margen','50'),false);
     }
-
-    function aplicarFormulario(datos = {}) {
-      const campos = ['horas', 'valorHora', 'margen', 'gastoEmpaque', 'gastoLuz', 'gastoAgua', 'gastoAlquiler', 'gastoOtros', 'horasMensualesTaller'];
-      campos.forEach((id) => {
-        if (datos[id] !== undefined && document.getElementById(id)) {
-          document.getElementById(id).value = datos[id];
-        }
-      });
-      if (datos.currencyIndex !== undefined && document.getElementById('currency')) {
-        const selector = document.getElementById('currency');
-        selector.selectedIndex = Math.min(Math.max(parseInt(datos.currencyIndex, 10) || 0, 0), selector.options.length - 1);
-      }
-      updateHorasLabel(valorInput('horas', '2'), false);
-      updateMargenLabel(valorInput('margen', '50'), false);
-    }
-
-    function obtenerDatosRespaldo() {
-      return {
-        app: "Aral Costos",
-        backupVersion: 1,
-        exportedAt: new Date().toISOString(),
-        despensaGlobal: normalizarDespensa(despensaGlobal),
-        materialesDelProductoActual: normalizarMateriales(materialesDelProductoActual),
-        formulario: obtenerFormularioActual(),
-        tema: document.body.getAttribute('data-theme') || ""
-      };
-    }
+    function obtenerDatosRespaldo() { return {app:"Aral Costos",backupVersion:2,exportedAt:new Date().toISOString(),despensaGlobal:normalizarDespensa(despensaGlobal),materialesDelProductoActual:normalizarMateriales(materialesDelProductoActual),empaquesProducto:normalizarFilas(empaquesProducto),gastosMensuales:normalizarFilas(gastosMensuales),formulario:obtenerFormularioActual(),tema:document.body.getAttribute('data-theme')||""}; }
 
     function guardarDatosLocales() {
-      if (restaurandoDatos) return;
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(obtenerDatosRespaldo()));
-      } catch (error) {
-        console.log("No se pudo guardar el respaldo local:", error);
-      }
+        if (!almacenamientoListo || restaurandoDatos) return false;
+        try {
+            if (localStorage.getItem(STORAGE_KEY) !== ultimaVersionGuardada) {
+                throw new Error('Los datos cambiaron en otra pestaña.');
+            }
+            const respaldo = JSON.stringify(obtenerDatosRespaldo());
+            localStorage.setItem(STORAGE_KEY, respaldo);
+            ultimaVersionGuardada = respaldo;
+            avisoGuardado = false;
+            return true;
+        } catch (error) {
+            if (!avisoGuardado) {
+                avisoGuardado = true;
+                showToast('No se guardaron los cambios en este navegador. Exporta un respaldo antes de recargar.', 'error');
+            }
+            console.warn('No se pudo guardar Costalia:', error);
+            return false;
+        }
+    }
+
+    function esRespaldoCostalia(datos) {
+        return Array.isArray(datos?.despensaGlobal)
+            && (datos.backupVersion === undefined || [1, 2].includes(datos.backupVersion));
+    }
+    function aplicarDatosRespaldo(datos) {
+        const migrados=formulariosV1(datos); despensaGlobal=normalizarDespensa(datos.despensaGlobal); materialesDelProductoActual=normalizarMateriales(datos.materialesDelProductoActual);
+        empaquesProducto=migrados.empaquesProducto; gastosMensuales=migrados.gastosMensuales; aplicarFormulario(migrados.formulario);
+        document.body.setAttribute('data-theme',datos.tema==='dark'?'dark':''); 
     }
 
     function cargarDatosLocales() {
-      try {
-        const crudo = localStorage.getItem(STORAGE_KEY);
-        if (!crudo) return;
-        const datos = JSON.parse(crudo);
-        if (!datos || !Array.isArray(datos.despensaGlobal)) return;
-        restaurandoDatos = true;
-        despensaGlobal = normalizarDespensa(datos.despensaGlobal);
-        materialesDelProductoActual = normalizarMateriales(datos.materialesDelProductoActual);
-        aplicarFormulario(datos.formulario || {});
-        if (datos.tema === 'dark') document.body.setAttribute('data-theme', 'dark');
-        if (!despensaGlobal.length) despensaGlobal = [...DEFAULT_DESPENSA];
-      } catch (error) {
-        console.log("No se pudo cargar el respaldo local:", error);
-      } finally {
-        restaurandoDatos = false;
-      }
-    }
-
-    function exportarRespaldo() {
-      guardarDatosLocales();
-      const datos = obtenerDatosRespaldo();
-      const fecha = new Date().toISOString().slice(0, 10);
-      const blob = new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const enlace = document.createElement('a');
-      enlace.href = url;
-      enlace.download = `aral-costos-respaldo-${fecha}.json`;
-      document.body.appendChild(enlace);
-      enlace.click();
-      enlace.remove();
-      URL.revokeObjectURL(url);
-      showToast("Respaldo descargado. Guárdalo en Drive, correo o WhatsApp para poder recuperarlo si cambias de celular.");
-    }
-
-    function seleccionarArchivoRespaldo() {
-      const input = document.getElementById('archivoRespaldo');
-      input.value = "";
-      input.click();
-    }
-
-    function importarRespaldo(event) {
-      const archivo = event.target.files && event.target.files[0];
-      if (!archivo) return;
-      const lector = new FileReader();
-      lector.onload = () => {
+        let migrar = false;
         try {
-          const datos = JSON.parse(lector.result);
-          const esValido = datos && (datos.app === "Aral Costos" || Array.isArray(datos.despensaGlobal));
-          if (!esValido) throw new Error("Archivo no compatible");
-          const confirmar = confirm("Importar este respaldo reemplazará los datos actuales de esta app. ¿Deseas continuar?");
-          if (!confirmar) return;
-          restaurandoDatos = true;
-          despensaGlobal = normalizarDespensa(datos.despensaGlobal);
-          materialesDelProductoActual = normalizarMateriales(datos.materialesDelProductoActual);
-          aplicarFormulario(datos.formulario || {});
-          document.body.setAttribute('data-theme', datos.tema === 'dark' ? 'dark' : '');
-          if (!despensaGlobal.length) despensaGlobal = [...DEFAULT_DESPENSA];
-          restaurandoDatos = false;
-          renderizarDespensaGlobal();
-          renderizarMaterialesProducto();
-          recalcularGastosVariables();
-          guardarDatosLocales();
-          showToast("Respaldo importado correctamente.");
+            ultimaVersionGuardada = localStorage.getItem(STORAGE_KEY);
+            const legado = ultimaVersionGuardada === null ? localStorage.getItem(LEGACY_STORAGE_KEY) : null;
+            const crudo = ultimaVersionGuardada ?? legado;
+            if (crudo !== null) {
+                const datos = JSON.parse(crudo);
+                if (!esRespaldoCostalia(datos)) throw new Error('Respaldo local no reconocido.');
+                if (ultimaVersionGuardada === null && !Array.isArray(datos.productosGuardados)) {
+                    const productos = localStorage.getItem('aralCostosProductsV2');
+                    if (productos !== null) {
+                        const guardados = JSON.parse(productos);
+                        if (Array.isArray(guardados)) datos.productosGuardados = guardados;
+                    }
+                }
+                restaurandoDatos = true;
+                aplicarDatosRespaldo(datos);
+                migrar = ultimaVersionGuardada === null;
+            }
+            almacenamientoListo = true;
         } catch (error) {
-          restaurandoDatos = false;
-          showToast("No se pudo importar el respaldo. Revisa que sea un archivo .json exportado desde Aral Costos.");
+            showToast('No se pudo leer el respaldo local. Se conservó el archivo original. Puedes importar una copia válida.', 'error');
+            console.warn('No se pudo recuperar Costalia:', error);
+        } finally {
+            restaurandoDatos = false;
         }
-      };
-      lector.readAsText(archivo);
+        return migrar;
     }
-
-    document.getElementById('valorHora').addEventListener('input', calcularPrecio);
-
-    function cambiarPestana(tab) {
-      document.getElementById('tab-costear').style.display = tab === 'costear' ? 'block' : 'none';
-      document.getElementById('tab-despensa').style.display = tab === 'despensa' ? 'block' : 'none';
-      document.getElementById('tab-gastos').style.display = tab === 'gastos' ? 'block' : 'none';
-      document.getElementById('btnNavCostear').classList.toggle('active', tab === 'costear');
-      document.getElementById('btnNavDespensa').classList.toggle('active', tab === 'despensa');
-      document.getElementById('btnNavGastos').classList.toggle('active', tab === 'gastos');
-      if (tab === 'despensa') renderizarDespensaGlobal();
-      if (tab === 'costear') calcularPrecio();
-    }
-
-    function guardarEnDespensaGlobal() {
-      const nombre = document.getElementById('despensaNombre').value.trim();
-      const costo = parseFloat(document.getElementById('despensaCostoPaquete').value);
-      const cant = parseFloat(document.getElementById('despensaCantidadPaquete').value);
-      if (!nombre || !Number.isFinite(costo) || costo <= 0 || !Number.isFinite(cant) || cant <= 0) return showToast("Completa los datos con valores válidos");
-      despensaGlobal.push({ nombre, costoPaquete: costo, cantidadPaquete: cant, costoUnitario: costo / cant });
-      guardarDatosLocales();
-      renderizarDespensaGlobal();
-      document.getElementById('despensaNombre').value = "";
-      document.getElementById('despensaCostoPaquete').value = "";
-      document.getElementById('despensaCantidadPaquete').value = "";
-      showToast("Insumo guardado");
-    }
-
-    function renderizarDespensaGlobal() {
-      const lista = document.getElementById('listaDespensaGlobal');
-      lista.innerHTML = despensaGlobal.map((item, i) => `
-        <div class="item-row despensa-item">
-          <div><b>${item.nombre}</b><br><small>Paquete: S/. ${Number(item.costoPaquete).toFixed(2)} (${item.cantidadPaquete} und)</small></div>
-          <span><b>S/. ${Number(item.costoUnitario).toFixed(2)} c/u</b><button class="btn-delete" onclick="eliminarDeDespensa(${i})">❌</button></span>
-        </div>
-      `).join('') || "<i>Aún no tienes insumos guardados.</i>";
-    }
-
-    function eliminarDeDespensa(i) {
-      despensaGlobal.splice(i, 1);
-      guardarDatosLocales();
-      renderizarDespensaGlobal();
-    }
-
-    function abrirModalCatalogo() {
-      if (!despensaGlobal.length) return showToast("Primero guarda materiales en tu despensa.");
-      const modal = document.getElementById('modalCantidadInsumo');
-      modal.style.display = "flex";
-      document.getElementById('modalInsumoTexto').innerHTML =
-        `<select id='selectInsumoModal'>` +
-        despensaGlobal.map((item, i) => `<option value='${i}'>${item.nombre} (S/. ${Number(item.costoUnitario).toFixed(2)})</option>`).join('') +
-        `</select>`;
-    }
-
-    function confirmarAdicionInsumo() {
-      const i = document.getElementById('selectInsumoModal').value;
-      const cant = parseFloat(document.getElementById('cantidadUnidadesUsadas').value);
-      if (!cant || cant <= 0) return showToast("Ingresa una cantidad válida");
-      const item = despensaGlobal[i];
-      materialesDelProductoActual.push({ nombre: item.nombre, cantidadUsada: cant, costoFinalCalculado: item.costoUnitario * cant });
-      cerrarModalCatalogo();
-      renderizarMaterialesProducto();
-      calcularPrecio();
-    }
-
-    function cerrarModalCatalogo() {
-      document.getElementById('modalCantidadInsumo').style.display = "none";
-    }
-
-    function eliminarMaterialProducto(i) {
-      materialesDelProductoActual.splice(i, 1);
-      guardarDatosLocales();
-      renderizarMaterialesProducto();
-      calcularPrecio();
-    }
-
-    function renderizarMaterialesProducto() {
-      document.getElementById('listaMaterialesProducto').innerHTML = materialesDelProductoActual.map((item, i) => `
-        <div class="item-row">
-          <div><span>🎨 ${item.nombre}</span><br><small>Cantidad: ${item.cantidadUsada} unds</small></div>
-          <span><b>S/. ${Number(item.costoFinalCalculado).toFixed(2)}</b><button class="btn-delete" onclick="eliminarMaterialProducto(${i})">❌</button></span>
-        </div>
-      `).join('') || "<i>Selecciona materiales de tu despensa para empezar.</i>";
-    }
-
-    function recalcularGastosVariables() {
-      const totalMensual =
-        numeroSeguro(document.getElementById('gastoLuz').value) +
-        numeroSeguro(document.getElementById('gastoAgua').value) +
-        numeroSeguro(document.getElementById('gastoAlquiler').value) +
-        numeroSeguro(document.getElementById('gastoOtros').value);
-      const horasMes = Math.max(numeroSeguro(document.getElementById('horasMensualesTaller').value, 1), 1);
-      costoPorHoraOperativo = totalMensual / horasMes;
-      document.getElementById('costoGastoPorHora').innerText = "S/. " + costoPorHoraOperativo.toFixed(2);
-      calcularPrecio();
-    }
+    function exportarRespaldo() { guardarDatosLocales(); const fecha=new Date().toISOString().slice(0,10),blob=new Blob([JSON.stringify(obtenerDatosRespaldo(),null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement('a'); a.href=url;a.download=`aral-costos-respaldo-${fecha}.json`;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);showToast("Respaldo descargado. Guárdalo en Drive, correo o WhatsApp para poder recuperarlo si cambias de celular."); }
+    function seleccionarArchivoRespaldo(){const input=document.getElementById('archivoRespaldo');input.value="";input.click();}
+    function importarRespaldo(event){const archivo=event.target.files&&event.target.files[0];if(!archivo)return;const lector=new FileReader();lector.onload=()=>{try{const datos=JSON.parse(lector.result);if(!datos||(datos.app!=="Aral Costos"&&!Array.isArray(datos.despensaGlobal)))throw Error("Archivo no compatible");if(!confirm("Importar este respaldo reemplazará los datos actuales de esta app. ¿Deseas continuar?"))return;restaurandoDatos=true;aplicarDatosRespaldo(datos);restaurandoDatos=false;renderizarDespensaGlobal();renderizarMaterialesProducto();renderizarEmpaques();renderizarGastosMensuales();recalcularGastosVariables();guardarDatosLocales();showToast("Respaldo importado correctamente.");}catch(e){restaurandoDatos=false;showToast("No se pudo importar el respaldo. Revisa que sea un archivo .json exportado desde Aral Costos.");}};lector.readAsText(archivo);}
+    function cambiarPestana(tab){document.getElementById('tab-costear').style.display=tab==='costear'?'block':'none';document.getElementById('tab-despensa').style.display=tab==='despensa'?'block':'none';document.getElementById('tab-gastos').style.display=tab==='gastos'?'block':'none';document.getElementById('btnNavCostear').classList.toggle('active',tab==='costear');document.getElementById('btnNavDespensa').classList.toggle('active',tab==='despensa');document.getElementById('btnNavGastos').classList.toggle('active',tab==='gastos');if(tab==='despensa')renderizarDespensaGlobal();if(tab==='costear')calcularPrecio();}
+    function opcionesUnidad(seleccionada){return UNIDADES.map(u=>`<option value="${u}" ${seleccionada===u?'selected':''}>${ETIQUETAS_UNIDAD[u]}</option>`).join('');}
+    function actualizarUnidadPersonalizada(selectId,inputId){document.getElementById(inputId).parentElement.style.display=document.getElementById(selectId).value==='otro'?'block':'none';}
+    function unidadDesdeCampos(selectId,inputId){const u=document.getElementById(selectId).value;return u==='otro'?`otro:${document.getElementById(inputId).value.trim()}`:u;}
+    function unidadTexto(u){return String(u||'unidad').startsWith('otro:')?String(u).slice(5):u;}
+    function guardarEnDespensaGlobal(){const nombre=document.getElementById('despensaNombre').value.trim(),costo=numeroSeguro(valorInput('despensaCostoPaquete'),NaN),cant=numeroSeguro(valorInput('despensaCantidadPaquete'),NaN),unidad=unidadDesdeCampos('despensaUnidadCompra','despensaUnidadOtra');if(!nombre||!Number.isFinite(costo)||costo<=0||!Number.isFinite(cant)||cant<=0||(unidad==='otro:'||unidad==='otro'))return showToast("Completa nombre, cantidad, unidad y costo con valores válidos");despensaGlobal.push({nombre,costoPaquete:costo,cantidadPaquete:cant,unidadCompra:unidad,costoUnitario:costo/cant});guardarDatosLocales();renderizarDespensaGlobal();['despensaNombre','despensaCostoPaquete','despensaCantidadPaquete','despensaUnidadOtra'].forEach(id=>document.getElementById(id).value='');document.getElementById('despensaUnidadCompra').value='unidad';actualizarUnidadPersonalizada('despensaUnidadCompra','despensaUnidadOtra');document.getElementById("costaliaNuevoInsumo").open=false;showToast("Insumo guardado");}
+    function renderizarDespensaGlobal(){document.getElementById('listaDespensaGlobal').innerHTML=despensaGlobal.map((item,i)=>`<div class="item-row"><div><b>${escaparHtml(item.nombre)}</b><br><small>Compra: ${item.cantidadPaquete} ${escaparHtml(unidadTexto(item.unidadCompra))} — ${Number(item.costoPaquete).toFixed(2)}</small></div><span><b>${Number(item.costoUnitario).toFixed(4)} / ${escaparHtml(unidadTexto(item.unidadCompra))}</b><button class="btn-delete" onclick="eliminarDeDespensa(${i})">❌</button></span></div>`).join('')||"<i>Aún no tienes insumos guardados.</i>";}
+    function eliminarDeDespensa(i){despensaGlobal.splice(i,1);guardarDatosLocales();renderizarDespensaGlobal();}
+    function abrirModalCatalogo(){if(!despensaGlobal.length)return showToast("Primero guarda materiales en tu despensa.");document.getElementById('modalCantidadInsumo').style.display='flex';document.getElementById('modalInsumoTexto').innerHTML=`<select id="selectInsumoModal" onchange="prepararUnidadUsada()">${despensaGlobal.map((x,i)=>`<option value="${i}">${escaparHtml(x.nombre)} (${x.costoUnitario.toFixed(4)} / ${escaparHtml(unidadTexto(x.unidadCompra))})</option>`).join('')}</select>`;document.getElementById('cantidadUnidadesUsadas').value=1;prepararUnidadUsada();}
+    function prepararUnidadUsada(){const idx=Number(document.getElementById('selectInsumoModal').value),compra=despensaGlobal[idx].unidadCompra,select=document.getElementById('unidadUsada');select.innerHTML=opcionesUnidad(compra.startsWith('otro:')?'otro':compra);if(compra.startsWith('otro:'))document.getElementById('unidadUsadaOtra').value=compra.slice(5);document.getElementById('unidadUsadaOtra').style.display=compra==='otro'?'block':'none';}
+    function factorUnidad(u){return ({kg:['masa',1000],g:['masa',1],litro:['volumen',1000],ml:['volumen',1],metro:['longitud',100],cm:['longitud',1]})[u]||null;}
+    function convertirCantidad(cantidad,desde,hasta){if(desde===hasta)return cantidad;const a=factorUnidad(desde),b=factorUnidad(hasta);if(a&&b&&a[0]===b[0])return cantidad*a[1]/b[1];return null;}
+    function confirmarAdicionInsumo(){const idx=Number(document.getElementById('selectInsumoModal').value),item=despensaGlobal[idx],cant=numeroSeguro(valorInput('cantidadUnidadesUsadas'),0),unidad=unidadDesdeCampos('unidadUsada','unidadUsadaOtra'),cantidadEnCompra=convertirCantidad(cant,unidad,item.unidadCompra);if(cant<=0)return showToast("Ingresa una cantidad válida");if(cantidadEnCompra===null)return showToast("La unidad usada debe ser igual o convertible a la unidad de compra.");materialesDelProductoActual.push({nombre:item.nombre,cantidadUsada:cant,unidadUsada:unidad,costoFinalCalculado:item.costoPaquete*cantidadEnCompra/item.cantidadPaquete});cerrarModalCatalogo();renderizarMaterialesProducto();calcularPrecio();}
+    function cerrarModalCatalogo(){document.getElementById('modalCantidadInsumo').style.display='none';}
+    function eliminarMaterialProducto(i){materialesDelProductoActual.splice(i,1);guardarDatosLocales();renderizarMaterialesProducto();calcularPrecio();}
+    function renderizarMaterialesProducto(){document.getElementById('listaMaterialesProducto').innerHTML=materialesDelProductoActual.map((item,i)=>`<div class="item-row"><div><span>🎨 ${escaparHtml(item.nombre)}</span><br><small>Cantidad: ${item.cantidadUsada} ${escaparHtml(unidadTexto(item.unidadUsada))}</small></div><span><b>${Number(item.costoFinalCalculado).toFixed(2)}</b><button class="btn-delete" onclick="eliminarMaterialProducto(${i})">❌</button></span></div>`).join('')||"<i>Selecciona materiales de tu despensa para empezar.</i>";}
+    function agregarEmpaque(){empaquesProducto.push({nombre:"",monto:0});renderizarEmpaques();}
+    function actualizarFila(lista,idx,campo,valor){lista[idx][campo]=campo==='monto'?numeroSeguro(valor,0):valor;if(lista===empaquesProducto)calcularPrecio();else recalcularGastosVariables();guardarDatosLocales();}
+    function eliminarFila(lista,idx){lista.splice(idx,1);if(lista===empaquesProducto){renderizarEmpaques();calcularPrecio();}else{renderizarGastosMensuales();recalcularGastosVariables();}guardarDatosLocales();}
+    function renderizarEmpaques(){document.getElementById('listaEmpaques').innerHTML=empaquesProducto.map((x,i)=>`<div class="dynamic-row"><input aria-label="Nombre del empaque" placeholder="Ej: Caja" value="${escaparHtml(x.nombre)}" oninput="actualizarFila(empaquesProducto,${i},'nombre',this.value)"><input aria-label="Monto del empaque" type="number" min="0" step="any" placeholder="Monto" value="${x.monto||''}" oninput="actualizarFila(empaquesProducto,${i},'monto',this.value)"><button class="btn-delete" onclick="eliminarFila(empaquesProducto,${i})">❌</button></div>`).join('')||'';}
+    function agregarGastoMensual(){gastosMensuales.push({nombre:"",monto:0});renderizarGastosMensuales();}
+    function renderizarGastosMensuales(){document.getElementById('listaGastosMensuales').innerHTML=gastosMensuales.map((x,i)=>`<div class="dynamic-row"><input aria-label="Nombre del gasto" placeholder="Ej: Electricidad" value="${escaparHtml(x.nombre)}" oninput="actualizarFila(gastosMensuales,${i},'nombre',this.value)"><input aria-label="Monto mensual" type="number" min="0" step="any" placeholder="Monto mensual" value="${x.monto||''}" oninput="actualizarFila(gastosMensuales,${i},'monto',this.value)"><button class="btn-delete" onclick="eliminarFila(gastosMensuales,${i})">❌</button></div>`).join('')||'<i>Agrega tus gastos mensuales.</i>';}
+    function recalcularGastosVariables(){const totalMensual=gastosMensuales.reduce((s,x)=>s+numeroSeguro(x.monto),0),horasMes=Math.max(numeroSeguro(valorInput('horasMensualesTaller'),1),1);costoPorHoraOperativo=totalMensual/horasMes;const sym=document.getElementById('currency').selectedOptions[0].dataset.symbol;document.getElementById('costoGastoPorHora').innerText=sym+' '+costoPorHoraOperativo.toFixed(2);calcularPrecio();}
 
     function updateHorasLabel(v, recalcular = true) {
-      document.getElementById('horasLabel').innerText = v + ' hrs';
-      if (recalcular) calcularPrecio();
+        document.getElementById('horasLabel').innerText = v + ' hrs';
+        if (recalcular) calcularPrecio();
     }
-
     function updateMargenLabel(v, recalcular = true) {
-      document.getElementById('margenLabel').innerText = v + '%';
-      if (recalcular) calcularPrecio();
+        document.getElementById('margenLabel').innerText = v + '%';
+        if (recalcular) calcularPrecio();
     }
 
     function calcularPrecio() {
-      let mat = 0;
-      materialesDelProductoActual.forEach(i => mat += Number(i.costoFinalCalculado) || 0);
-      const hrs = numeroSeguro(document.getElementById('horas').value);
-      const vH = numeroSeguro(document.getElementById('valorHora').value);
-      const emp = numeroSeguro(document.getElementById('gastoEmpaque').value);
-      const marg = numeroSeguro(document.getElementById('margen').value);
-      const simbolo = document.getElementById('currency').options[document.getElementById('currency').selectedIndex].getAttribute('data-symbol');
+        let mat = 0; materialesDelProductoActual.forEach(i => mat += Number(i.costoFinalCalculado) || 0);
+        const hrs = numeroSeguro(document.getElementById('horas').value);
+        const vH = numeroSeguro(document.getElementById('valorHora').value);
+        const emp = Array.isArray(empaquesProducto)
+            ? empaquesProducto.reduce((suma, item) => suma + numeroSeguro(item.monto, 0), 0)
+            : 0;
+        const marg = numeroSeguro(document.getElementById('margen').value);
+        const simbolo = document.getElementById('currency').options[document.getElementById('currency').selectedIndex].getAttribute('data-symbol');
 
-      const tallerProrrateado = costoPorHoraOperativo * hrs;
-      const manoObra = hrs * vH;
-      const costoTotal = mat + manoObra + tallerProrrateado + emp;
-      const pVenta = costoTotal * (1 + (marg / 100));
+        const tallerProrrateado = costoPorHoraOperativo * hrs;
+        const manoObra = hrs * vH;
+        const costoTotal = mat + manoObra + tallerProrrateado + emp;
+        const pVenta = costoTotal * (1 + (marg / 100));
 
-      document.getElementById('precioFinal').innerText = simbolo + ' ' + pVenta.toFixed(2);
-      document.getElementById('desgloseCostos').innerHTML = `
-        • Materiales: ${simbolo} ${mat.toFixed(2)}<br>
-        • Mano de Obra: ${simbolo} ${manoObra.toFixed(2)}<br>
-        • Gastos Taller (${hrs}h): ${simbolo} ${tallerProrrateado.toFixed(2)}<br>
-        • Empaque fijo: ${simbolo} ${emp.toFixed(2)}
-      `;
-      guardarDatosLocales();
+        document.getElementById('precioFinal').innerText = simbolo + ' ' + pVenta.toFixed(2);
+        document.getElementById('desgloseCostos').innerHTML = `
+            • Materiales: ${simbolo} ${mat.toFixed(2)}<br>
+            • Mano de Obra: ${simbolo} ${manoObra.toFixed(2)}<br>
+            • Gastos Taller (${hrs}h): ${simbolo} ${tallerProrrateado.toFixed(2)}<br>
+            • Empaque fijo: ${simbolo} ${emp.toFixed(2)}
+        `;
+        guardarDatosLocales();
     }
 
     function toggleTheme() {
-      const b = document.body;
-      const nuevoTema = b.getAttribute('data-theme') === 'dark' ? '' : 'dark';
-      b.setAttribute('data-theme', nuevoTema);
-      guardarDatosLocales();
+        const b = document.body;
+        const nuevoTema = b.getAttribute('data-theme') === 'dark' ? '' : 'dark';
+        b.setAttribute('data-theme', nuevoTema);
+        guardarDatosLocales();
     }
 
     function showToast(mensaje, tipo = "ok") {
-      let toast = document.getElementById("toastAviso");
+  let toast = document.getElementById("toastAviso");
 
-      if (!toast) {
-        toast = document.createElement("div");
-        toast.id = "toastAviso";
-        toast.className = "toast-aviso";
-        document.body.appendChild(toast);
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "toastAviso";
+    toast.className = "toast-aviso";
+    document.body.appendChild(toast);
+  }
+
+  toast.textContent = mensaje;
+  toast.className = "toast-aviso visible";
+
+  if (tipo === "error") {
+    toast.classList.add("error");
+  }
+
+  clearTimeout(window.toastTimer);
+  window.toastTimer = setTimeout(() => {
+    toast.classList.remove("visible");
+  }, 2500);
+}
+</script>
+    <script>
+  // Retirar solamente el service worker de Costalia de este ámbito.
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    const scope = new URL('./', location.href).href;
+    navigator.serviceWorker.getRegistration(scope).then(async reg => {
+      if (reg && reg.scope === scope && [reg.active,reg.waiting,reg.installing].some(w => w && w.scriptURL === new URL('./service-worker.js', location.href).href)) {
+        await reg.unregister();
       }
-
-      toast.textContent = mensaje;
-      toast.className = "toast-aviso visible";
-
-      if (tipo === "error") toast.classList.add("error");
-
-      clearTimeout(window.toastTimer);
-      window.toastTimer = setTimeout(() => {
-        toast.classList.remove("visible");
-      }, 2500);
-    }
-
-    cargarDatosLocales();
-    recalcularGastosVariables();
+      if ('caches' in window) {
+        for (const key of await caches.keys()) if (key === 'costalia-v2.4-local') await caches.delete(key);
+      }
+    }).catch(console.warn);
+  }
+</script>
+<script src="./v2-fixes.js"></script>
+<script src="./v2-layout.js"></script>
+<script src="./v2-profit.js"></script>
+<script src="./v2-charges.js"></script>
+<script src="./v2-tools.js"></script>
+<script src="./v2-products-storage.js"></script>
+<script src="./v2-products.js"></script>
+<script src="./v2-new-product.js"></script>
+<script src="./v2-product-card-layout.js"></script>
+<script src="./v2-inventory-edit.js"></script>
+<script src="./v2-material-quantity.js"></script>
+<script src="./v2-pro-ui.js"></script>
+<script src="./v2-delete-icons.js"></script>
+<script src="./v2-branding.js"></script>
+<script src="./v2-backup-modal.js"></script>
+<script src="./v2-currencies.js"></script>
+<script src="./v2-time-margin.js"></script>
+<script>
+  // Cargar una sola vez, cuando productos, monedas y formularios ya están listos.
+  const migrarRespaldoCostalia = cargarDatosLocales();
+  restaurandoDatos = true;
+  try {
     renderizarDespensaGlobal();
     renderizarMaterialesProducto();
-    guardarDatosLocales();
-  </script>
+    renderizarEmpaques();
+    renderizarGastosMensuales();
+    recalcularGastosVariables();
+  } finally {
+    restaurandoDatos = false;
+  }
+  if (migrarRespaldoCostalia) guardarDatosLocales();
+</script>
+<style>
+#tab-despensa .card,#tab-productos .card{padding:10px 11px!important;margin-bottom:8px!important}
+#tab-despensa .section-title,#tab-productos .section-title{font-size:.88rem!important;font-weight:500!important;margin-bottom:7px!important}
+#costaliaNuevoInsumo summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:32px;font-size:.85rem;font-weight:500;color:var(--texto-principal)}
+#costaliaNuevoInsumo summary::-webkit-details-marker{display:none}
+#costaliaNuevoInsumo summary::after{content:'+';font-size:1.2rem;font-weight:400}
+#costaliaNuevoInsumo[open] summary::after{content:'−'}
+.costalia-form-body{padding-top:7px}.costalia-form-body .input-group{margin-bottom:7px!important}.costalia-form-body label{font-weight:400!important}
+#listaDespensaGlobal .despensa-row-v2{grid-template-columns:minmax(0,1fr) minmax(80px,auto) 32px!important;gap:6px!important;padding:5px 7px!important;margin:0 0 4px!important;border-radius:6px!important;line-height:1.2}
+#listaDespensaGlobal .item-row b{font-size:.78rem!important;font-weight:500!important;overflow-wrap:anywhere}
+#listaDespensaGlobal .item-row small{font-size:.66rem!important;line-height:1.25}
+#listaDespensaGlobal .despensa-actions-v2{gap:0!important}
+#listaDespensaGlobal .despensa-actions-v2 button{width:32px!important;height:26px!important}
+#listaProductosGuardados{gap:5px!important}
+#listaProductosGuardados .producto-card{grid-template-columns:46px minmax(0,1fr)!important;padding:6px 7px!important;gap:7px!important;border-radius:8px!important}
+#listaProductosGuardados .producto-foto,#listaProductosGuardados .producto-foto-placeholder{width:46px!important;height:46px!important;border-radius:6px!important}
+#listaProductosGuardados .producto-card>div:last-child{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:'nombre acciones' 'precio acciones' 'meta meta'!important;gap:2px 5px!important}
+#listaProductosGuardados .producto-card h3{font-size:.82rem!important;font-weight:500!important;overflow-wrap:anywhere}
+#listaProductosGuardados .producto-precio{font-size:.85rem!important;font-weight:500!important}
+#listaProductosGuardados .producto-meta{font-size:.65rem!important;line-height:1.2}
+#listaProductosGuardados .producto-actions{gap:1px!important;margin:0!important;flex-wrap:nowrap!important}
+#listaProductosGuardados .producto-actions button{width:30px!important;height:32px!important;padding:0!important;border:0!important;background:transparent!important}
+#listaProductosGuardados .producto-actions button span:not(.producto-action-icon){display:none!important}
+#listaProductosGuardados .producto-action-icon{display:flex;align-items:center;justify-content:center}
+#tab-productos .productos-head{margin-bottom:7px!important}
+#tab-despensa,#tab-productos{padding-bottom:64px!important}
+</style>
+<style id="costalia-v24-compact">
+#tab-costear .card {padding:10px 11px!important;margin-bottom:8px!important;border-radius:11px}
+#tab-costear .section-title {font-size:.88rem!important;font-weight:500!important;margin-bottom:7px!important;gap:5px}
+#tab-costear label {font-size:.73rem!important;font-weight:400!important;margin-bottom:3px}
+#tab-costear .input-group {margin-bottom:6px!important}
+#tab-costear .btn-main {font-size:.8rem!important;font-weight:400!important;min-height:34px!important;padding:6px 9px!important}
+#tab-costear .limpiar-proyecto-wrap {margin:0!important;flex:none}
+#tab-costear .btn-limpiar-proyecto {font-weight:400;font-size:.7rem;padding:4px 2px}
+#tab-costear input,#tab-costear select {font-weight:400!important;font-size:.8rem!important}
+#tab-costear .costalia-stepper {grid-template-columns:32px minmax(50px,1fr) 32px!important;height:36px!important}
+#tab-costear .costalia-stepper button {width:32px!important;height:36px!important;font-size:1rem!important;font-weight:400!important;color:var(--texto-secundario)}
+#tab-costear .costalia-stepper input,#tab-costear .costalia-money-input input,#tab-costear .costalia-percent-input input,#tab-costear .costalia-fijo-wrap input {height:36px!important;min-height:36px!important}
+#tab-costear .costalia-money-symbol,#tab-costear .costalia-percent-symbol,#tab-costear #simboloGananciaFija {font-size:.75rem!important;font-weight:400!important;color:var(--texto-secundario)!important}
+#tab-costear .costalia-tiempo-costo-grid,#tab-costear .costalia-profit-row {gap:8px!important}
+#tab-costear .mat-name,#tab-costear .mat-cost,#tab-costear .mat-head {font-weight:400!important}
+#tab-costear .mat-step-btn {font-weight:400!important;color:var(--texto-secundario);font-size:.8rem!important}
+#tab-costear .mat-head,#tab-costear .mat-row {grid-template-columns:minmax(0,1fr) 166px minmax(45px,auto) 22px!important;gap:4px;padding:5px 6px;min-height:0}
+#tab-costear .mat-qty span {flex:0 1 39px;max-width:39px;font-size:.64rem;overflow-wrap:anywhere;white-space:normal}
+#tab-costear .result-box {padding:9px!important}
+#tab-costear .result-box .price {font-weight:500!important;font-size:1.35rem!important}
+#tab-costear .desglose-texto b,#tab-costear .desglose-texto strong {font-weight:500!important}
+#costaliaPanelCargos summary {display:flex;align-items:center;gap:7px;cursor:pointer;list-style:none;font-size:.88rem;font-weight:500;min-height:28px}
+#costaliaPanelCargos summary::-webkit-details-marker {display:none}
+#costaliaPanelCargos summary::after {content:'+';font-size:1rem;font-weight:400}
+#costaliaPanelCargos[open] summary::after {content:'−'}
+#costaliaPanelCargos .cargo-resumen {margin-left:auto;color:var(--texto-secundario);font-weight:400;font-size:.7rem}
+#costaliaPanelCargos .backup-note {margin:5px 0 7px}
+#listaCargosVenta>div {padding:7px!important;margin-bottom:6px!important}
+@media(max-width:380px){#tab-costear .mat-row>div:first-child{grid-column:1/-1}#tab-costear .mat-qty{grid-column:2}#tab-costear .mat-head,#tab-costear .mat-row{grid-template-columns:minmax(0,1fr) 166px minmax(40px,auto) 22px!important}}
+</style>
+<style id="costalia-v25-mobile">
+.phone-container > header {flex-shrink:0;}
+.phone-container > main {min-height:0; flex:1 1 0; padding-bottom:12px!important;}
+.phone-container > .bottom-nav {position:relative; inset:auto; flex:0 0 auto; min-height:64px; height:auto; padding:6px 0 max(6px, env(safe-area-inset-bottom));}
+.costalia-header-actions {display:flex;align-items:center;gap:7px;flex-shrink:0;}
+.costalia-header-actions .aral-calc-btn {position:static; width:36px;height:36px;box-shadow:none;gap:2px;grid-template-columns:repeat(2,10px);grid-template-rows:repeat(2,10px);}
+.costalia-header-actions .aral-calc-btn span {width:10px;height:10px;font-size:9px;}
+.phone-container > .aral-calc-panel {top:64px;bottom:auto;max-height:calc(100% - 130px);overflow:auto;}
+@media(max-width:600px){
+ html,body{height:100%;overflow:hidden;}
+ body{padding:0;min-height:0;height:100vh;height:100dvh;}
+ .phone-container{height:100%;max-width:none;border-radius:0;box-shadow:none;}
+ .phone-container > header{padding:8px 12px;}
+ .phone-container > .bottom-nav{min-height:58px;}
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="./costalia-access.js"></script>
 </body>
 </html>
